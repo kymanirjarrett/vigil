@@ -93,13 +93,18 @@ function JobRows({ jobs = PREVIEW_JOBS }) {
 }
 
 function TrendLine() {
-  // ml-feature-extraction's last week: flat, one spike, back to normal.
+  // Last 7 days, drawn at its real proportions: one job spikes yesterday, the other stays flat.
+  const days = [0, 1, 2, 3, 4, 5, 6].map(i => 20 + i * 100);
+  const spiky = [96, 94, 97, 95, 96, 22, 95];
+  const steady = [70, 72, 69, 71, 70, 72, 70];
+  const pts = (ys) => days.map((x, i) => `${x},${ys[i]}`).join(" ");
   return (
-    <svg className="preview-trend" viewBox="0 0 300 80" preserveAspectRatio="none" role="img"
-      aria-label="Seven-day duration trend with one spike">
-      <polyline points="0,62 50,60 100,63 150,8 200,61 250,64 300,62" fill="none" stroke="var(--warn)" strokeWidth="2" />
-      <polyline points="0,40 50,42 100,39 150,41 200,40 250,42 300,40" fill="none" stroke="var(--accent)" strokeWidth="2" />
-      <rect x="146" y="66" width="8" height="14" fill="var(--danger)" />
+    <svg className="preview-trend" viewBox="0 0 640 120" role="img"
+      aria-label="Seven-day duration trend: one job spikes yesterday, the other stays flat">
+      <line x1="0" x2="640" y1="110" y2="110" stroke="var(--border2)" strokeWidth="1" />
+      <polyline points={pts(steady)} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" />
+      <polyline points={pts(spiky)} fill="none" stroke="var(--warn)" strokeWidth="2" strokeLinejoin="round" />
+      <circle cx={days[5]} cy={spiky[5]} r="5" fill="var(--danger)" />
     </svg>
   );
 }

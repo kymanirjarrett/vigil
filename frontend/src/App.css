@@ -20,6 +20,7 @@
   --info-rgb:   74, 158, 255;
   --slate-rgb:  90, 95, 114;  /* the original muted gray, kept so tinted backgrounds don't shift */
   --white-rgb:  255, 255, 255;
+  --bg-rgb:     10, 11, 13;
 
   /* Type */
   /* Schibsted Grotesk for headings, IBM Plex Sans for reading, DM Mono for data, labels and code. */
@@ -426,10 +427,19 @@ tbody tr.selected td { color: var(--accent); }
   padding: 0 var(--gutter);
   height: 64px;
   border-bottom: 1px solid var(--border);
-  background: var(--bg);
+  /* Frosted only here: the page scrolls underneath, so there is something to see through. */
+  background: rgba(var(--bg-rgb), 0.72);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4); /* unprefixed last: the minifier keeps the final one */
   position: sticky;
   top: 0;
   z-index: 100;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .landing-nav { background: var(--bg); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .landing-nav { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 .landing-logo { display: flex; align-items: center; gap: var(--space-2); }
 .landing-nav-actions { display: flex; align-items: center; gap: var(--space-5); }
@@ -540,6 +550,7 @@ tbody tr.selected td { color: var(--accent); }
   gap: var(--space-4);
 }
 .preview-window .summary-cards { margin-bottom: 0; grid-template-columns: repeat(4, 1fr); }
+.preview-window > * { max-width: 68rem; } /* the frame bleeds; its contents keep app density */
 .preview-window .summary-card-value { font-size: var(--fs-2xl); }
 .preview-panel-box {
   border: 1px solid var(--border);
@@ -554,7 +565,7 @@ tbody tr.selected td { color: var(--accent); }
   color: var(--muted);
   margin-bottom: var(--space-2);
 }
-.preview-trend { display: block; width: 100%; height: 80px; }
+.preview-trend { display: block; width: 100%; max-width: 40rem; height: auto; }
 .preview-table { font-size: var(--fs-md); }
 .preview-table th, .preview-table td { padding: var(--space-2) var(--space-3); }
 .preview-table tbody tr { cursor: default; }
