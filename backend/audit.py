@@ -34,8 +34,11 @@ def log_action(
 
 
 def client_ip(request: Request) -> str | None:
-    # Render (and most proxies) set X-Forwarded-For; fall back to direct client IP.
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
+    # Render sits behind Cloudflare, which sets True-Client-Ip to the address it
+    # saw. Never trust the first X-Forwarded-For value: Render appends to that
+    # header without stripping what the client sent, so it can be spoofed to
+    # dodge brute-force lockouts.
+    true_ip = request.headers.get("true-client-ip")
+    if true_ip:
+        return true_ip.strip()
     return request.client.host if request.client else None

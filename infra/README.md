@@ -2,7 +2,7 @@
 
 CloudFormation template that provisions all AWS resources for the Vigil ETL monitoring platform.
 
-> **Status:** this stack is not deployed. The live app runs on seeded sample data (`DATA_SOURCE=seed`), and the template is kept as an infrastructure-as-code reference. Running the deploy workflow requires adding AWS credentials with CloudFormation and IAM permissions as repository secrets.
+> **Status:** this stack is not deployed. The live app runs on seeded sample data (`DATA_SOURCE=seed`), and the template is kept as an infrastructure-as-code reference. The GitHub Actions deploy workflow was removed; deploy from the CLI below if you need the stack.
 
 ## What the stack provisions
 
@@ -20,15 +20,7 @@ CloudFormation template that provisions all AWS resources for the Vigil ETL moni
 | Glue Job | `vigil-sales-aggregation-<env>` | Python Shell ETL job |
 | Glue Crawler | `vigil-sales-crawler-<env>` | Updates table stats after ETL run |
 
-## Deploy via GitHub Actions (recommended)
-
-Go to **Actions → Deploy CloudFormation Stack → Run workflow**, then select:
-- **environment**: `nonprod` or `prod`
-- **action**: `deploy` or `delete`
-
-`prod` deployments require a manual approval from a repository admin (configured under Settings → Environments → prod → Required reviewers).
-
-## Deploy via CLI (one-command alternative)
+## Deploy via CLI
 
 ```bash
 aws cloudformation deploy \
@@ -68,8 +60,6 @@ aws s3 cp infra/seed-data/sales_data.csv \
 ```bash
 aws cloudformation delete-stack --stack-name vigil-nonprod --region us-east-2
 ```
-
-Or use the GitHub Actions workflow with `action: delete`.
 
 > **Note:** S3 buckets must be empty before CloudFormation can delete them. Empty them manually first, or the delete will fail with a `BucketNotEmpty` error.
 

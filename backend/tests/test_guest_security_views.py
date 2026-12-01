@@ -22,7 +22,7 @@ def real_activity(client, make_user):
     """A real sign-in from a known IP, so a leak would be visible."""
     user = make_user("analyst", email="real.person@example.com")
     res = client.post("/api/v1/auth/login", json={"email": user.email, "password": PASSWORD},
-                      headers={"X-Forwarded-For": REAL_IP})
+                      headers={"True-Client-Ip": REAL_IP})
     assert res.status_code == 200
     return user
 

@@ -41,3 +41,11 @@ def test_consecutive_failures_flagged_once():
 def test_non_consecutive_failures_are_not_a_streak():
     runs = [run(0, 100, "FAILED"), run(1, 100), run(2, 100, "FAILED"), run(3, 100)]
     assert detect_anomalies(runs) == []
+
+
+def test_small_job_spike_is_flagged_against_the_other_runs():
+    runs = [run(0, 1000), run(1, 100), run(2, 100), run(3, 100)]
+    found = detect_anomalies(runs)
+    assert types(found) == ["DURATION_SPIKE"]
+    assert found[0]["run_id"] == "jr_0"
+    assert "(100s)" in found[0]["message"]
