@@ -19,3 +19,6 @@ dist/
 .coverage
 coverage.xml
 coverage/
+
+# Impeccable design-review notes (local only)
+.impeccable/
