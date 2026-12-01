@@ -126,15 +126,15 @@ export default function JobRunsPanel({ jobName, onClose }) {
       {!loading && !error && runs.length > 0 && (
         <div
           style={{
-            padding: "1.25rem",
+            padding: "var(--space-5)",
             borderBottom: "1px solid var(--border)",
           }}
         >
           <div
             style={{
-              fontSize: "0.65rem",
+              fontSize: "var(--fs-2xs)",
               color: "var(--muted)",
-              marginBottom: "0.75rem",
+              marginBottom: "var(--space-3)",
               letterSpacing: "0.08em",
               textTransform: "uppercase",
             }}
@@ -151,7 +151,7 @@ export default function JobRunsPanel({ jobName, onClose }) {
               />
               <Tooltip
                 content={<CustomTooltip />}
-                cursor={{ fill: "rgba(255,255,255,0.03)" }}
+                cursor={{ fill: "rgba(var(--white-rgb), 0.03)" }}
               />
               <Bar dataKey="execution_time" radius={[3, 3, 0, 0]}>
                 {runs.map((r, i) => (
@@ -195,7 +195,7 @@ export default function JobRunsPanel({ jobName, onClose }) {
                   <td
                     style={{
                       fontFamily: "var(--font-mono)",
-                      fontSize: "0.72rem",
+                      fontSize: "var(--fs-sm)",
                       color: "var(--muted)",
                     }}
                   >
@@ -214,7 +214,7 @@ export default function JobRunsPanel({ jobName, onClose }) {
                   <td
                     style={{
                       color: "var(--danger)",
-                      fontSize: "0.72rem",
+                      fontSize: "var(--fs-sm)",
                       maxWidth: 200,
                       overflow: "hidden",
                       textOverflow: "ellipsis",

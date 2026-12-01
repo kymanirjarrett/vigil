@@ -72,7 +72,7 @@ function CredentialsStep({ onSuccess, onDemo }) {
       <TryDemoButton onLogin={onDemo} className="login-btn login-btn-demo" />
       <p className="login-demo-hint">Read-only access to sample pipeline data. No account needed.</p>
 
-      <p style={{ textAlign: "center", fontSize: "0.72rem", color: "var(--muted)", marginTop: "1rem" }}>
+      <p style={{ textAlign: "center", fontSize: "var(--fs-sm)", color: "var(--muted)", marginTop: "var(--space-4)" }}>
         Don't have an account?{" "}
         <Link to="/signup" style={{ color: "var(--accent)", textDecoration: "none" }}>
           Sign up
@@ -114,8 +114,8 @@ function TotpStep({ tempToken, onSuccess, onBack }) {
         <span className="logo-icon">◈</span>
         <span className="logo-text">VIGIL</span>
       </div>
-      <p className="login-sub" style={{ marginBottom: "0.25rem" }}>Two-Factor Authentication</p>
-      <p style={{ fontSize: "0.72rem", color: "var(--muted)", textAlign: "center", marginBottom: "1.25rem" }}>
+      <p className="login-sub" style={{ marginBottom: "var(--space-1)" }}>Two-Factor Authentication</p>
+      <p style={{ fontSize: "var(--fs-sm)", color: "var(--muted)", textAlign: "center", marginBottom: "var(--space-5)" }}>
         Enter the 6-digit code from your authenticator app,<br />or a backup code (format: XXXX-XXXX).
       </p>
 
@@ -132,7 +132,7 @@ function TotpStep({ tempToken, onSuccess, onBack }) {
           maxLength={9}
           required
           autoFocus
-          style={{ letterSpacing: "0.2em", textAlign: "center", fontSize: "1.1rem" }}
+          style={{ letterSpacing: "0.2em", textAlign: "center", fontSize: "var(--fs-2xl)" }}
         />
       </div>
 
@@ -145,7 +145,7 @@ function TotpStep({ tempToken, onSuccess, onBack }) {
       <button
         type="button"
         onClick={onBack}
-        style={{ background: "none", border: "none", color: "var(--muted)", fontSize: "0.72rem", cursor: "pointer", marginTop: "0.75rem", width: "100%", textAlign: "center" }}
+        style={{ background: "none", border: "none", color: "var(--muted)", fontSize: "var(--fs-sm)", cursor: "pointer", marginTop: "var(--space-3)", width: "100%", textAlign: "center" }}
       >
         ← Back to login
       </button>

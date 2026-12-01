@@ -9,16 +9,16 @@ const ICONS = {
 
 const SEVERITY_STYLE = {
   critical: {
-    border: "1px solid rgba(255,71,87,0.3)",
-    background: "rgba(255,71,87,0.07)",
+    border: "1px solid rgba(var(--danger-rgb), 0.3)",
+    background: "rgba(var(--danger-rgb), 0.07)",
     color: "var(--danger)",
-    tag: { background: "rgba(255,71,87,0.15)", color: "var(--danger)" },
+    tag: { background: "rgba(var(--danger-rgb), 0.15)", color: "var(--danger)" },
   },
   warning: {
-    border: "1px solid rgba(245,166,35,0.3)",
-    background: "rgba(245,166,35,0.07)",
+    border: "1px solid rgba(var(--warn-rgb), 0.3)",
+    background: "rgba(var(--warn-rgb), 0.07)",
     color: "var(--warn)",
-    tag: { background: "rgba(245,166,35,0.15)", color: "var(--warn)" },
+    tag: { background: "rgba(var(--warn-rgb), 0.15)", color: "var(--warn)" },
   },
 };
 
@@ -77,7 +77,7 @@ export default function AnomalyBanner() {
   if (visible.length === 0) return null;
 
   return (
-    <div style={{ marginBottom: "1.5rem" }}>
+    <div style={{ marginBottom: "var(--space-6)" }}>
       <div
         style={{
           display: "flex",
@@ -88,7 +88,7 @@ export default function AnomalyBanner() {
       >
         <span
           style={{
-            fontSize: "0.65rem",
+            fontSize: "var(--fs-2xs)",
             letterSpacing: "0.1em",
             textTransform: "uppercase",
             color: "var(--muted)",
@@ -100,13 +100,13 @@ export default function AnomalyBanner() {
         <button
           className="btn"
           onClick={fetchAnomalies}
-          style={{ fontSize: "0.65rem", padding: "3px 10px" }}
+          style={{ fontSize: "var(--fs-2xs)", padding: "3px 10px" }}
         >
           ↻ Re-scan
         </button>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
         {visible.map((a) => {
           const style = SEVERITY_STYLE[a.severity] ?? SEVERITY_STYLE.warning;
           return (
@@ -116,35 +116,35 @@ export default function AnomalyBanner() {
                 display: "flex",
                 alignItems: "flex-start",
                 justifyContent: "space-between",
-                gap: "1rem",
+                gap: "var(--space-4)",
                 border: style.border,
                 background: style.background,
                 borderRadius: "5px",
-                padding: "0.75rem 1rem",
+                padding: "var(--space-3) var(--space-4)",
               }}
             >
               <div
                 style={{
                   display: "flex",
-                  gap: "0.75rem",
+                  gap: "var(--space-3)",
                   alignItems: "flex-start",
                 }}
               >
-                <span style={{ fontSize: "1rem", lineHeight: 1.4 }}>
+                <span style={{ fontSize: "var(--fs-xl)", lineHeight: 1.4 }}>
                   {ICONS[a.type] ?? "⚠"}
                 </span>
                 <div>
                   <div
                     style={{
                       display: "flex",
-                      gap: "0.5rem",
+                      gap: "var(--space-2)",
                       alignItems: "center",
                       marginBottom: "3px",
                     }}
                   >
                     <span
                       style={{
-                        fontSize: "0.65rem",
+                        fontSize: "var(--fs-2xs)",
                         padding: "1px 7px",
                         borderRadius: "3px",
                         fontWeight: 500,
@@ -155,7 +155,7 @@ export default function AnomalyBanner() {
                     </span>
                     {a.job_name && (
                       <span
-                        style={{ fontSize: "0.68rem", color: "var(--muted)" }}
+                        style={{ fontSize: "var(--fs-xs)", color: "var(--muted)" }}
                       >
                         {a.job_name}
                       </span>
@@ -173,7 +173,7 @@ export default function AnomalyBanner() {
                   {a.started_on && (
                     <div
                       style={{
-                        fontSize: "0.68rem",
+                        fontSize: "var(--fs-xs)",
                         color: "var(--muted)",
                         marginTop: "2px",
                       }}

@@ -34,8 +34,8 @@ export default function SessionsPage() {
 
   return (
     <div>
-      <div style={{ display: "flex", gap: "1rem", marginBottom: "1.5rem" }}>
-        <div className="panel" style={{ flex: 1, padding: "1rem 1.25rem" }}>
+      <div style={{ display: "flex", gap: "var(--space-4)", marginBottom: "var(--space-6)" }}>
+        <div className="panel" style={{ flex: 1, padding: "var(--space-4) var(--space-5)" }}>
           <div style={{ fontSize: "0.62rem", color: "var(--muted)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "0.4rem" }}>
             Active Sessions
           </div>
@@ -71,17 +71,17 @@ export default function SessionsPage() {
               <tbody>
                 {sessions.map(s => (
                   <tr key={s.id}>
-                    <td style={{ color: "var(--muted)", fontSize: "0.72rem", whiteSpace: "nowrap" }}>
+                    <td style={{ color: "var(--muted)", fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}>
                       {s.created_at ? new Date(s.created_at).toLocaleString() : "—"}
                     </td>
-                    <td style={{ color: "var(--muted)", fontSize: "0.72rem", whiteSpace: "nowrap" }}>
+                    <td style={{ color: "var(--muted)", fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}>
                       {s.expires_at ? new Date(s.expires_at).toLocaleString() : "—"}
                     </td>
                     <td style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem" }}>
                       {s.ip_address ?? "—"}
                     </td>
                     <td style={{
-                      fontSize: "0.68rem", color: "var(--muted)",
+                      fontSize: "var(--fs-xs)", color: "var(--muted)",
                       maxWidth: 260, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
                     }}>
                       {s.user_agent ?? "—"}
@@ -91,7 +91,7 @@ export default function SessionsPage() {
                         className="btn"
                         onClick={() => handleRevoke(s.id)}
                         disabled={revoking === s.id}
-                        style={{ color: "var(--danger)", borderColor: "var(--danger)", padding: "3px 10px", fontSize: "0.68rem" }}
+                        style={{ color: "var(--danger)", borderColor: "var(--danger)", padding: "3px 10px", fontSize: "var(--fs-xs)" }}
                       >
                         {revoking === s.id ? "…" : "Revoke"}
                       </button>
@@ -103,7 +103,7 @@ export default function SessionsPage() {
           )}
         </div>
 
-        <div style={{ padding: "0.75rem 1.25rem", borderTop: "1px solid var(--border)", fontSize: "0.67rem", color: "var(--muted)" }}>
+        <div style={{ padding: "var(--space-3) var(--space-5)", borderTop: "1px solid var(--border)", fontSize: "0.67rem", color: "var(--muted)" }}>
           Sessions expire after {import.meta.env.VITE_REFRESH_TOKEN_EXPIRE_DAYS ?? 7} days. Revoking a session signs out that device immediately.
         </div>
       </div>

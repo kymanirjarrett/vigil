@@ -3,8 +3,8 @@ import axios from "axios";
 import { API } from "../api";
 
 const ROLE_COLORS = {
-  admin:   { bg: "rgba(74,158,255,0.12)",  color: "var(--info)" },
-  analyst: { bg: "rgba(90,95,114,0.18)",   color: "var(--muted)" },
+  admin:   { bg: "rgba(var(--info-rgb), 0.12)",  color: "var(--info)" },
+  analyst: { bg: "rgba(var(--slate-rgb), 0.18)",   color: "var(--muted)" },
 };
 
 export default function PermissionsPage() {
@@ -59,7 +59,7 @@ export default function PermissionsPage() {
   return (
     <div>
       {error && (
-        <div style={{ padding: "0.75rem 1.25rem", color: "var(--danger)", fontSize: "0.75rem", marginBottom: "1rem" }}>{error}</div>
+        <div style={{ padding: "var(--space-3) var(--space-5)", color: "var(--danger)", fontSize: "0.75rem", marginBottom: "var(--space-4)" }}>{error}</div>
       )}
 
       <div className="panel">
@@ -78,8 +78,8 @@ export default function PermissionsPage() {
                   {data.roles.map(r => (
                     <th key={r.name} style={{ textAlign: "center", minWidth: 100 }}>
                       <span style={{
-                        fontSize: "0.65rem", padding: "2px 10px", borderRadius: "3px", fontWeight: 700,
-                        background: ROLE_COLORS[r.name]?.bg ?? "rgba(90,95,114,0.15)",
+                        fontSize: "var(--fs-2xs)", padding: "2px 10px", borderRadius: "3px", fontWeight: 700,
+                        background: ROLE_COLORS[r.name]?.bg ?? "rgba(var(--slate-rgb), 0.15)",
                         color:      ROLE_COLORS[r.name]?.color ?? "var(--muted)",
                       }}>
                         {r.name}
@@ -91,7 +91,7 @@ export default function PermissionsPage() {
               <tbody>
                 {data.permissions.map(permName => (
                   <tr key={permName}>
-                    <td style={{ fontFamily: "var(--font-mono)", fontSize: "0.72rem", color: "var(--text)" }}>
+                    <td style={{ fontFamily: "var(--font-mono)", fontSize: "var(--fs-sm)", color: "var(--text)" }}>
                       {permName}
                     </td>
                     {data.roles.map(r => {
@@ -107,7 +107,7 @@ export default function PermissionsPage() {
                             title={granted ? `Revoke ${permName} from ${r.name}` : `Grant ${permName} to ${r.name}`}
                             style={{
                               background:   "none",
-                              border:       `1px solid ${granted ? "var(--accent)" : "rgba(90,95,114,0.3)"}`,
+                              border:       `1px solid ${granted ? "var(--accent)" : "rgba(var(--slate-rgb), 0.3)"}`,
                               borderRadius: "3px",
                               cursor:       busy ? "not-allowed" : "pointer",
                               padding:      "3px 12px",
@@ -132,7 +132,7 @@ export default function PermissionsPage() {
         </div>
       </div>
 
-      <div style={{ marginTop: "1rem", fontSize: "0.68rem", color: "var(--muted)", lineHeight: 1.6 }}>
+      <div style={{ marginTop: "var(--space-4)", fontSize: "var(--fs-xs)", color: "var(--muted)", lineHeight: 1.6 }}>
         Changes take effect within 5 minutes as permission lookups are cached server-side.
         Audit events are emitted for every grant and revoke.
       </div>
