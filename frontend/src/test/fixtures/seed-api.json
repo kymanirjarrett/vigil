@@ -97,5 +97,88 @@
     "service": "Vigil API",
     "version": "1.0.0",
     "data_source": "seed"
+  },
+  "/api/v1/glue/summary": {
+    "totals": {
+      "jobs": 4,
+      "runs_last_24h": 27,
+      "active_anomalies": 2,
+      "last_alert": null
+    },
+    "jobs": [
+      {
+        "name": "customer-data-pipeline",
+        "health_score": 45,
+        "health_band": "red",
+        "success_rate": 70,
+        "active_anomalies": 1,
+        "runs_last_24h": 1,
+        "last_status": "FAILED",
+        "sparkline": [
+          510,
+          518,
+          482,
+          490,
+          486,
+          70,
+          110
+        ]
+      },
+      {
+        "name": "revenue-aggregation",
+        "health_score": 100,
+        "health_band": "green",
+        "success_rate": 100,
+        "active_anomalies": 0,
+        "runs_last_24h": 24,
+        "last_status": "RUNNING",
+        "sparkline": [
+          635,
+          560,
+          648,
+          640,
+          615,
+          610,
+          644
+        ]
+      },
+      {
+        "name": "ml-feature-extraction",
+        "health_score": 75,
+        "health_band": "amber",
+        "success_rate": 100,
+        "active_anomalies": 1,
+        "runs_last_24h": 1,
+        "last_status": "SUCCEEDED",
+        "sparkline": [
+          828,
+          843,
+          777,
+          787,
+          833,
+          5200,
+          762
+        ]
+      },
+      {
+        "name": "legacy-etl-migration",
+        "health_score": 90,
+        "health_band": "green",
+        "success_rate": 90,
+        "active_anomalies": 0,
+        "runs_last_24h": 1,
+        "last_status": "SUCCEEDED",
+        "sparkline": [
+          869,
+          860,
+          874,
+          107,
+          912,
+          883,
+          855
+        ]
+      }
+    ],
+    "source": "seed"
   }
 }
