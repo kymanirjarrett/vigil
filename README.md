@@ -26,14 +26,14 @@ AWS Glue jobs fail quietly. Usually the first sign is a downstream user noticing
 - Sample pipeline data by default (`DATA_SOURCE=seed`), so the app is fully explorable without AWS access
 - With `DATA_SOURCE=aws`, a live dashboard of every Glue job in the account, with latest status and worker configuration
 - Per-job run history with duration charts and status badges
-- Anomaly detection that flags duration spikes (more than 2 standard deviations above the job's mean run time) and consecutive failure streaks
+- Anomaly detection that flags duration spikes (more than 2 standard deviations above the mean of the job's other runs) and consecutive failure streaks
 - One-click anomaly scans, with every anomaly and alert stored for history. Alerts are simulated on sample data and sent by SendGrid email with `DATA_SOURCE=aws`
 - A shared read-only guest account ("Try the demo") that sees synthetic security data with masked IP addresses
 
 **Security model**
 - **Role-based access control.** Admin and Analyst roles map to granular permissions (`jobs:read`, `alerts:trigger`, `users:manage`, `audit:read`, and more), stored in the database and enforced server-side on every route. Analysts get read-only access by default.
 - **Row-level security on every table.** RLS is enabled in the same Alembic migration that creates each table, with an explicit `service_role` policy, so a new table can't ship without it.
-- **Append-only audit log.** Every significant action is recorded with the user, resource, IP address, and user agent. Rows are never updated or deleted.
+- **Append-only audit log.** Every significant action is recorded with the user, resource, IP address, and user agent. A database trigger rejects any update or delete, so the guarantee holds even outside the app.
 - **Authentication hardening.** bcrypt password hashing, 15-minute JWT access tokens, rotating refresh tokens stored only as SHA-256 hashes, rate-limited login (5 per minute), and account lockout after repeated failures. Reusing a refresh token that was already rotated revokes that whole session chain (its token family), so a stolen token stops working for the attacker and the victim alike, while the user's other devices stay signed in.
 - **Two-factor authentication.** TOTP enrollment with one-time backup codes.
 - **Threat detection.** Every login attempt is recorded, including attempts for emails that don't exist, which is what makes brute force (repeated failures against one account) and credential stuffing (failures spread across many accounts) detectable.
@@ -61,7 +61,7 @@ The ping used to be a scheduled GitHub Actions workflow. GitHub disables schedul
 
 ### Infrastructure as code
 
-[`infra/vigil-stack.yaml`](infra/vigil-stack.yaml) provisions a real pipeline for Vigil to monitor: S3 buckets for input, output, scripts, and Athena results, a Glue database, table, job, and crawler, a Glue service role, and a read-only IAM policy for the backend. It deploys through a manual GitHub Actions workflow per environment, and `prod` requires an approval from a repository admin. The stack is not currently deployed; the live app runs on sample data. See [`infra/README.md`](infra/README.md).
+[`infra/vigil-stack.yaml`](infra/vigil-stack.yaml) provisions a real pipeline for Vigil to monitor: S3 buckets for input, output, scripts, and Athena results, a Glue database, table, job, and crawler, a Glue service role, and a read-only IAM policy for the backend. It deploys from the AWS CLI. The stack has never been deployed, and the GitHub Actions deploy workflow was removed; the live app runs on sample data. See [`infra/README.md`](infra/README.md).
 
 ## Tech stack
 
@@ -146,8 +146,8 @@ vigil/
 ├── frontend/src/
 │   ├── api.js            shared API base URL
 │   └── components/       dashboard, admin, audit, security, and account pages
-├── infra/                     CloudFormation stack, Glue script, seed data
-├── .github/workflows/         CI, CloudFormation deploy, manual keep-alive fallback
+├── infra/                     CloudFormation stack, Glue script, seed data (reference only)
+├── .github/workflows/         CI, manual keep-alive fallback
 └── .husky/                    pre-commit secret scan, pre-push lint
 ```
 
