@@ -26,9 +26,12 @@ AWS Glue jobs fail quietly. Usually the first sign is a downstream user noticing
 - Sample pipeline data by default (`DATA_SOURCE=seed`), so the app is fully explorable without AWS access
 - With `DATA_SOURCE=aws`, a live dashboard of every Glue job in the account, with latest status and worker configuration
 - Per-job run history with duration charts and status badges
+- Summary cards (jobs, runs in the last 24 hours, active anomalies, last alert) and a health score per job: the success rate of its last 10 runs minus 25 points per active anomaly, with a sparkline of recent durations
+- 7- and 30-day trend chart of average duration per job, with daily anomaly and alert counts
 - Anomaly detection that flags duration spikes (more than 2 standard deviations above the mean of the job's other runs) and consecutive failure streaks
 - One-click anomaly scans, with every anomaly and alert stored for history. Alerts are simulated on sample data and sent by SendGrid email with `DATA_SOURCE=aws`
 - A shared read-only guest account ("Try the demo") that sees synthetic security data with masked IP addresses
+- A landing page prerendered to HTML at build time, so search engines and AI crawlers that don't run JavaScript see the full content, with `robots.txt`, `sitemap.xml`, Open Graph tags and JSON-LD
 
 **Security model**
 - **Role-based access control.** Admin and Analyst roles map to granular permissions (`jobs:read`, `alerts:trigger`, `users:manage`, `audit:read`, and more), stored in the database and enforced server-side on every route. Analysts get read-only access by default.
