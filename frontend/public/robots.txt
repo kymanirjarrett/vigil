@@ -1,0 +1,6 @@
+# Search engines and AI crawlers are welcome on the public pages.
+User-agent: *
+Allow: /
+Disallow: /app/
+
+Sitemap: https://vigil-etl.vercel.app/sitemap.xml

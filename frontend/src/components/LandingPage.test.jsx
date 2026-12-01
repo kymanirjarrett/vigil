@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import axios from "axios";
 import LandingPage from "./LandingPage";
+import { render as prerender } from "../entry-server";
 import { GUEST_LOGIN } from "../test/mockAxios";
 
 describe("LandingPage", () => {
@@ -26,5 +27,36 @@ describe("LandingPage", () => {
 
     expect(axios.post).toHaveBeenCalledWith(expect.stringMatching(/\/api\/v1\/auth\/guest$/));
     expect(onLogin).toHaveBeenCalledWith("access-123", GUEST_LOGIN.user, "refresh-456");
+  });
+
+  it("shows what it catches instead of coming-soon cards", () => {
+    render(<MemoryRouter><LandingPage onLogin={vi.fn()} /></MemoryRouter>);
+    expect(screen.queryByText(/coming soon/i)).toBeNull();
+    for (const job of ["customer-data-pipeline", "ml-feature-extraction", "legacy-etl-migration"]) {
+      expect(screen.getByRole("heading", { level: 3, name: job })).toBeInTheDocument();
+    }
+  });
+
+  it("switches preview tabs by click and arrow keys", async () => {
+    render(<MemoryRouter><LandingPage onLogin={vi.fn()} /></MemoryRouter>);
+    const tab = (name) => screen.getByRole("tab", { name });
+    expect(tab("Dashboard")).toHaveAttribute("aria-selected", "true");
+
+    await userEvent.click(tab("Alerts"));
+    expect(tab("Alerts")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("Alerts");
+
+    await userEvent.keyboard("{ArrowRight}");
+    expect(tab("Security")).toHaveFocus();
+    expect(tab("Security")).toHaveAttribute("aria-selected", "true");
+    await userEvent.keyboard("{ArrowRight}");
+    expect(tab("Dashboard")).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("prerenders the landing page to HTML for crawlers", () => {
+    const html = prerender();
+    expect(html).toContain("Catch pipeline problems");
+    expect(html).toContain("before your users do.");
+    expect(html).toContain('role="tablist"');
   });
 });
