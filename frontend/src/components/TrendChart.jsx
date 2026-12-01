@@ -36,6 +36,14 @@ export default function TrendChart() {
   const current = result?.days === days ? result : null;
   const trends = current?.data;
 
+  // One huge spike flattens every other line, so cap the axis near the 90th
+  // percentile when the peak is far above it; the spike runs off the top.
+  const values = (trends?.series ?? []).flatMap(d => Object.values(d.durations)).sort((a, b) => a - b);
+  const p90 = values[Math.floor(0.9 * (values.length - 1))] ?? 0;
+  const peak = values.at(-1) ?? 0;
+  const cap = peak > p90 * 2 ? Math.ceil((p90 * 1.6) / 100) * 100 : null;
+  const peakDay = trends?.series.find(d => Object.values(d.durations).includes(peak));
+
   return (
     <div className="panel">
       <div className="panel-header">
@@ -64,7 +72,8 @@ export default function TrendChart() {
             <ComposedChart data={trends.series} style={CHART_STYLE}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
               <XAxis dataKey="date" tick={TICK} tickLine={false} tickFormatter={d => d.slice(5)} />
-              <YAxis yAxisId="seconds" tick={TICK} tickLine={false} axisLine={false} unit="s" />
+              <YAxis yAxisId="seconds" tick={TICK} tickLine={false} axisLine={false} unit="s"
+                domain={cap ? [0, cap] : [0, "auto"]} allowDataOverflow={Boolean(cap)} />
               <YAxis yAxisId="count" orientation="right" tick={TICK} tickLine={false} axisLine={false}
                 allowDecimals={false} />
               <Tooltip contentStyle={TOOLTIP_STYLE} />
@@ -86,6 +95,12 @@ export default function TrendChart() {
               ))}
             </ComposedChart>
           </ResponsiveContainer>
+        )}
+        {trends && peakDay && (
+          <p className="chart-note">
+            Highest daily average: {peak}s on {peakDay.date}
+            {cap && `. The axis stops at ${cap}s so the other days stay readable; hover a day for exact values.`}
+          </p>
         )}
       </div>
     </div>

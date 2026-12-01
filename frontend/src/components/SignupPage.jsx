@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import { API } from "../api";
+import { LogoMark } from "./LandingPage";
 
 export default function SignupPage({ onLogin }) {
   const [email, setEmail]       = useState("");
@@ -42,7 +43,7 @@ export default function SignupPage({ onLogin }) {
     <div className="login-backdrop">
       <form className="login-card" onSubmit={handleSubmit}>
         <div className="login-logo">
-          <span className="logo-icon">◈</span>
+          <LogoMark />
           <span className="logo-text">VIGIL</span>
         </div>
         <p className="login-sub">Create your analyst account</p>

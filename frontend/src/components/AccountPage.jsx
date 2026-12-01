@@ -269,13 +269,13 @@ export default function AccountPage({ user }) {
         <div style={{ padding: "var(--space-4) var(--space-5)", fontSize: "0.8rem" }}>
           <div style={{ display: "flex", gap: "var(--space-6)", flexWrap: "wrap" }}>
             <div>
-              <div style={{ fontSize: "0.62rem", color: "var(--muted)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "0.3rem" }}>Email</div>
+              <div style={{ fontSize: "var(--fs-xs)", color: "var(--muted)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "0.3rem" }}>Email</div>
               <div style={{ fontFamily: "var(--font-mono)", color: "var(--text)" }}>{user?.email}</div>
             </div>
             <div>
-              <div style={{ fontSize: "0.62rem", color: "var(--muted)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "0.3rem" }}>Role</div>
+              <div style={{ fontSize: "var(--fs-xs)", color: "var(--muted)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "0.3rem" }}>Role</div>
               <span style={{
-                fontSize: "0.62rem", padding: "2px 8px", borderRadius: "3px", fontWeight: 700,
+                fontSize: "var(--fs-xs)", padding: "2px 8px", borderRadius: "3px", fontWeight: 700,
                 background: user?.role === "admin" ? "rgba(var(--info-rgb), 0.12)" : "rgba(var(--slate-rgb), 0.15)",
                 color: user?.role === "admin" ? "var(--info)" : "var(--muted)",
               }}>{user?.role}</span>
@@ -297,7 +297,7 @@ export default function AccountPage({ user }) {
           <span className="panel-title">Two-Factor Authentication</span>
           {!loading && (
             <span style={{
-              fontSize: "0.62rem", padding: "2px 8px", borderRadius: "3px", fontWeight: 700,
+              fontSize: "var(--fs-xs)", padding: "2px 8px", borderRadius: "3px", fontWeight: 700,
               background: totpEnabled ? "rgba(var(--accent-rgb), 0.1)" : "rgba(var(--slate-rgb), 0.15)",
               color: totpEnabled ? "var(--accent)" : "var(--muted)",
             }}>

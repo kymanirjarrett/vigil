@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { API } from "./api";
@@ -49,94 +49,95 @@ const PAGES = {
 // Guests see the security pages, which serve them sample data server-side.
 const canViewSecurity = (user) => user?.role === "admin" || user?.role === "guest";
 
+// The refresh interceptor is installed once, at import, so it already exists when
+// child components fire their first requests (their effects run before App's).
+// App fills in these handlers; they are read when a 401 arrives.
+const auth = {
+  onRefreshed: () => {},
+  onLogout: () => window.location.assign("/login"),
+};
+let isRefreshing = false;
+let failedQueue  = [];
+
+const processQueue = (err, newToken = null) => {
+  failedQueue.forEach(({ resolve, reject }) => (err ? reject(err) : resolve(newToken)));
+  failedQueue = [];
+};
+
+const clearSession = () => {
+  delete axios.defaults.headers.common["Authorization"];
+  localStorage.removeItem("vigil_token");
+  localStorage.removeItem("vigil_refresh_token");
+  localStorage.removeItem("vigil_user");
+};
+
+axios.interceptors.response.use(
+  res => res,
+  async err => {
+    const original = err.config;
+
+    // Only refresh on 401s that haven't been retried and aren't from the
+    // refresh endpoint itself (avoids an infinite loop).
+    if (err.response?.status !== 401 || !original || original._retry || original.url?.includes("/auth/refresh")) {
+      return Promise.reject(err);
+    }
+
+    const storedRefresh = localStorage.getItem("vigil_refresh_token");
+    if (!storedRefresh) {
+      auth.onLogout({ expired: true });
+      return Promise.reject(err);
+    }
+
+    if (isRefreshing) {
+      // Queue this request until the in-flight refresh resolves
+      return new Promise((resolve, reject) => failedQueue.push({ resolve, reject }))
+        .then(newToken => {
+          original.headers["Authorization"] = `Bearer ${newToken}`;
+          return axios(original);
+        });
+    }
+
+    original._retry = true;
+    isRefreshing    = true;
+    try {
+      const res = await axios.post(`${API}/api/v1/auth/refresh`, { refresh_token: storedRefresh });
+      const { access_token, refresh_token: newRefresh } = res.data;
+      localStorage.setItem("vigil_token", access_token);
+      localStorage.setItem("vigil_refresh_token", newRefresh);
+      axios.defaults.headers.common["Authorization"] = `Bearer ${access_token}`;
+      auth.onRefreshed(access_token);
+      processQueue(null, access_token);
+      original.headers["Authorization"] = `Bearer ${access_token}`;
+      return axios(original);
+    } catch (refreshErr) {
+      processQueue(refreshErr, null);
+      auth.onLogout({ expired: true });
+      return Promise.reject(refreshErr);
+    } finally {
+      isRefreshing = false;
+    }
+  },
+);
+
 export default function App() {
   const [token, setToken] = useState(_stored);
   const [user, setUser]   = useState(_storedUser);
   const navigate          = useNavigate();
 
-  // Refs used inside the interceptor closure to avoid stale captures
-  const isRefreshing  = useRef(false);
-  const failedQueue   = useRef([]);
-
-  const processQueue = (err, newToken = null) => {
-    failedQueue.current.forEach(({ resolve, reject }) => {
-      if (err) reject(err);
-      else resolve(newToken);
-    });
-    failedQueue.current = [];
-  };
-
-  const doLogout = () => {
-    delete axios.defaults.headers.common["Authorization"];
-    localStorage.removeItem("vigil_token");
-    localStorage.removeItem("vigil_refresh_token");
-    localStorage.removeItem("vigil_user");
+  const doLogout = ({ expired = false } = {}) => {
+    clearSession();
     setToken(null);
     setUser(null);
-    navigate("/login");
+    navigate("/login", { state: expired ? { expired: true } : undefined });
   };
 
-  useEffect(() => {
-    const id = axios.interceptors.response.use(
-      res => res,
-      async err => {
-        const original = err.config;
-
-        // Only attempt refresh on 401s that haven't already been retried
-        // and are not from the refresh endpoint itself (avoid infinite loop)
-        if (
-          err.response?.status === 401 &&
-          !original._retry &&
-          !original.url?.includes("/auth/refresh")
-        ) {
-          const storedRefresh = localStorage.getItem("vigil_refresh_token");
-          if (!storedRefresh) {
-            doLogout();
-            return Promise.reject(err);
-          }
-
-          if (isRefreshing.current) {
-            // Queue this request until the in-flight refresh resolves
-            return new Promise((resolve, reject) => {
-              failedQueue.current.push({ resolve, reject });
-            }).then(newToken => {
-              original.headers["Authorization"] = `Bearer ${newToken}`;
-              return axios(original);
-            });
-          }
-
-          original._retry       = true;
-          isRefreshing.current  = true;
-
-          try {
-            const res = await axios.post(`${API}/api/v1/auth/refresh`, {
-              refresh_token: storedRefresh,
-            });
-            const { access_token, refresh_token: newRefresh } = res.data;
-
-            localStorage.setItem("vigil_token", access_token);
-            localStorage.setItem("vigil_refresh_token", newRefresh);
-            axios.defaults.headers.common["Authorization"] = `Bearer ${access_token}`;
-            setToken(access_token);
-
-            processQueue(null, access_token);
-            original.headers["Authorization"] = `Bearer ${access_token}`;
-            return axios(original);
-          } catch (refreshErr) {
-            processQueue(refreshErr, null);
-            doLogout();
-            return Promise.reject(refreshErr);
-          } finally {
-            isRefreshing.current = false;
-          }
-        }
-
-        return Promise.reject(err);
-      }
-    );
-    return () => axios.interceptors.response.eject(id);
+  // Point the module-level interceptor at this render's handlers. Runs after
+  // every render on purpose, so the handlers never go stale; it only assigns.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [navigate]);
+  useEffect(() => {
+    auth.onRefreshed = setToken;
+    auth.onLogout    = doLogout;
+  });
 
   const handleLogin = (newToken, userData, refreshToken) => {
     axios.defaults.headers.common["Authorization"] = `Bearer ${newToken}`;

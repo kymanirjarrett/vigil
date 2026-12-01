@@ -9,7 +9,7 @@ import { serveSeed, seedResponses, GUEST_LOGIN } from "../test/mockAxios";
 
 const summary = seedResponses["/api/v1/glue/summary"];
 
-const card = (label) => screen.getByRole("heading", { name: label }).closest(".summary-card");
+const card = (label) => screen.getByText(label, { selector: ".summary-card-label" }).closest(".summary-card");
 
 describe("SummaryCards", () => {
   it("shows the totals, with runs over the last 24 hours", () => {
@@ -50,10 +50,10 @@ describe("Dashboard health column", () => {
       </MemoryRouter>
     );
 
-    await screen.findByRole("heading", { name: "Jobs" });
-    const table = (await screen.findByText(/^Glue Jobs — \d+ found$/)).closest(".panel");
+    const table = await screen.findByRole("region", { name: /^Jobs/ });
+    await within(table).findByRole("button", { name: summary.jobs[0].name });
     for (const job of summary.jobs) {
-      const row = within(table).getByRole("cell", { name: job.name }).closest("tr");
+      const row = within(table).getByRole("button", { name: job.name }).closest("tr");
       expect(await within(row).findByText(String(job.health_score))).toHaveClass(`health-${job.health_band}`);
       expect(within(row).getByRole("img", { name: /^Last 7 run durations/ })).toBeInTheDocument();
     }
