@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { API } from "../api";
+import Sparkline from "./Sparkline";
 
-export default function JobsTable({ onSelectJob, selectedJob }) {
+export default function JobsTable({ onSelectJob, selectedJob, health = {} }) {
   const [jobs, setJobs]         = useState([]);
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState(null);
@@ -90,6 +91,8 @@ export default function JobsTable({ onSelectJob, selectedJob }) {
             <thead>
               <tr>
                 <th>Job Name</th>
+                <th>Health</th>
+                <th>Last 7 Runs</th>
                 <th>Glue Version</th>
                 <th>Worker Type</th>
                 <th>Last Modified</th>
@@ -104,6 +107,19 @@ export default function JobsTable({ onSelectJob, selectedJob }) {
                   onClick={() => onSelectJob(job.name)}
                 >
                   <td>{job.name}</td>
+                  <td>
+                    {health[job.name] ? (
+                      <span className={`health-score health-${health[job.name].health_band}`}>
+                        {health[job.name].health_score}
+                      </span>
+                    ) : "—"}
+                  </td>
+                  <td>
+                    <Sparkline
+                      values={health[job.name]?.sparkline}
+                      band={health[job.name]?.health_band}
+                    />
+                  </td>
                   <td>{job.glue_version}</td>
                   <td>{job.worker_type}</td>
                   <td>

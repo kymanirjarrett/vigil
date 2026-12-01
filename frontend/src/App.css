@@ -129,6 +129,42 @@ body {
 }
 .page-title p { font-size: var(--fs-md); color: var(--muted); }
 
+/* ── Summary cards and job health ── */
+.summary-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+@media (max-width: 1100px) { .summary-cards { grid-template-columns: repeat(2, 1fr); } }
+.summary-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: var(--space-4) var(--space-5);
+}
+.summary-card-label {
+  font-size: var(--fs-2xs);
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: var(--space-2);
+}
+.summary-card-value {
+  font-family: var(--font-display);
+  font-size: var(--fs-3xl);
+  font-weight: 700;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.summary-card-detail { font-size: var(--fs-sm); color: var(--muted); margin-top: var(--space-1); }
+.health-green { color: var(--accent); }
+.health-amber { color: var(--warn); }
+.health-red   { color: var(--danger); }
+.health-score { font-weight: 500; }
+.sparkline { display: block; }
+
 /* ── Panel / Card ── */
 .panel {
   background: var(--surface);

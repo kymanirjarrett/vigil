@@ -1,0 +1,61 @@
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import { MemoryRouter, Routes, Route } from "react-router-dom";
+import axios from "axios";
+import AppShell from "./AppShell";
+import DashboardView from "./DashboardView";
+import SummaryCards from "./SummaryCards";
+import { serveSeed, seedResponses, GUEST_LOGIN } from "../test/mockAxios";
+
+const summary = seedResponses["/api/v1/glue/summary"];
+
+const card = (label) => screen.getByRole("heading", { name: label }).closest(".summary-card");
+
+describe("SummaryCards", () => {
+  it("shows the totals, with runs over the last 24 hours", () => {
+    render(<SummaryCards summary={summary} />);
+    expect(within(card("Jobs")).getByText(String(summary.totals.jobs))).toBeInTheDocument();
+    expect(within(card("Runs in the last 24h")).getByText(String(summary.totals.runs_last_24h))).toBeInTheDocument();
+    expect(within(card("Active anomalies")).getByText(String(summary.totals.active_anomalies)))
+      .toHaveClass("health-red");
+    expect(within(card("Last alert sent")).getByText("None yet")).toBeInTheDocument();
+    expect(screen.queryByText(/today/i)).toBeNull();
+  });
+
+  it("names the job of the last alert", () => {
+    const withAlert = {
+      ...summary,
+      totals: { ...summary.totals, last_alert: { job_name: "customer-data-pipeline", sent_at: "2026-01-01T12:00:00+00:00" } },
+    };
+    render(<SummaryCards summary={withAlert} />);
+    expect(within(card("Last alert sent")).getByText("customer-data-pipeline")).toBeInTheDocument();
+  });
+
+  it("reports a failed load", () => {
+    render(<SummaryCards error />);
+    expect(screen.getByText("Failed to load the summary.")).toBeInTheDocument();
+  });
+});
+
+describe("Dashboard health column", () => {
+  it("colors each job by health band and draws its sparkline", async () => {
+    serveSeed(axios);
+    render(
+      <MemoryRouter initialEntries={["/app/dashboard"]}>
+        <Routes>
+          <Route path="/app" element={<AppShell user={GUEST_LOGIN.user} onLogout={vi.fn()} />}>
+            <Route path="dashboard" element={<DashboardView />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    );
+
+    await screen.findByRole("heading", { name: "Jobs" });
+    const table = (await screen.findByText(/^Glue Jobs — \d+ found$/)).closest(".panel");
+    for (const job of summary.jobs) {
+      const row = within(table).getByRole("cell", { name: job.name }).closest("tr");
+      expect(await within(row).findByText(String(job.health_score))).toHaveClass(`health-${job.health_band}`);
+      expect(within(row).getByRole("img", { name: /^Last 7 run durations/ })).toBeInTheDocument();
+    }
+  });
+});
