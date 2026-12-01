@@ -3,6 +3,7 @@ import { useOutletContext } from "react-router-dom";
 import axios from "axios";
 import { API } from "../api";
 import SummaryCards from "./SummaryCards";
+import TrendChart from "./TrendChart";
 import JobsTable from "./JobsTable";
 import JobRunsPanel from "./JobRunsPanel";
 import AnomalyBanner from "./AnomalyBanner";
@@ -35,6 +36,7 @@ export default function DashboardView() {
 
       <AnomalyBanner />
       <SummaryCards summary={summary} error={summaryError} />
+      <TrendChart />
       <JobsTable
         onSelectJob={setSelectedJob}
         selectedJob={selectedJob}

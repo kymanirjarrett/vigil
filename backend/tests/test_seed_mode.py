@@ -54,3 +54,13 @@ def test_seed_jobs_are_served(client, make_user):
     res = client.get("/api/v1/glue/jobs", headers=auth_header(make_user()))
     assert res.status_code == 200
     assert "customer-data-pipeline" in {j["name"] for j in res.json()["jobs"]}
+
+
+def test_sample_data_anomaly_stories(client, make_user):
+    """The stories the seed module docstring promises, and nothing else."""
+    res = client.get("/api/v1/anomalies/summary", headers=auth_header(make_user()))
+    found = sorted((a["job_name"], a["type"]) for a in res.json()["anomalies"])
+    assert found == [
+        ("customer-data-pipeline", "CONSECUTIVE_FAILURES"),
+        ("ml-feature-extraction", "DURATION_SPIKE"),
+    ]

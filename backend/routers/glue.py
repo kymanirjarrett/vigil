@@ -1,6 +1,7 @@
-from datetime import UTC, datetime, timedelta
+from collections import defaultdict
+from datetime import UTC, date, datetime, timedelta
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from data_sources import DataProvider, get_data_provider
@@ -14,6 +15,9 @@ HEALTH_WINDOW = 10        # finished runs the success rate is taken over
 ANOMALY_PENALTY = 25      # points off the health score per active anomaly
 SPARKLINE_RUNS = 7
 UNFINISHED = {"STARTING", "RUNNING", "STOPPING", "WAITING"}
+# shortcut: the newest 200 runs and anomalies are enough for 30 days of the
+# sample jobs; an hourly AWS job would need paging past 200 runs.
+TREND_LIMIT = 200
 
 
 def health_band(score: int) -> str:
@@ -68,6 +72,59 @@ def get_summary(
             } if last_alert else None,
         },
         "jobs":   jobs,
+        "source": provider.name,
+    }
+
+
+def _day(timestamp) -> date:
+    if isinstance(timestamp, str):
+        timestamp = datetime.fromisoformat(timestamp)
+    return timestamp.astimezone(UTC).date()
+
+
+@router.get("/trends")
+def get_trends(
+    days: int = Query(7, description="7 or 30"),
+    provider: DataProvider = Depends(get_data_provider),
+    db: Session = Depends(get_db),
+):
+    """Daily average duration per job, plus daily anomaly and alert counts (UTC days)."""
+    if days not in (7, 30):
+        raise HTTPException(status_code=422, detail="days must be 7 or 30")
+    today = datetime.now(UTC).date()
+    dates = [today - timedelta(days=n) for n in range(days - 1, -1, -1)]
+    start = datetime.combine(dates[0], datetime.min.time(), UTC)
+
+    jobs = [j["name"] for j in provider.list_jobs()]
+    durations = defaultdict(list)  # (date, job) -> seconds
+    for name in jobs:
+        for run in provider.get_runs(name, max_results=TREND_LIMIT):
+            if run["status"] == "SUCCEEDED":  # failed runs stop early and would drag the average down
+                durations[_day(run["started_on"]), name].append(run["execution_time"])
+
+    anomalies = defaultdict(int)
+    for a in provider.anomaly_history(db, TREND_LIMIT):
+        anomalies[_day(a["detected_at"])] += 1
+
+    alerts = defaultdict(int)
+    for (sent_at,) in db.query(AlertLog.sent_at).filter(AlertLog.sent_at >= start):
+        alerts[_day(sent_at)] += 1
+
+    return {
+        "days": days,
+        "jobs": jobs,
+        "series": [
+            {
+                "date": d.isoformat(),
+                "durations": {
+                    name: round(sum(v) / len(v))
+                    for name in jobs if (v := durations[d, name])
+                },
+                "anomalies": anomalies[d],
+                "alerts": alerts[d],
+            }
+            for d in dates
+        ],
         "source": provider.name,
     }
 
