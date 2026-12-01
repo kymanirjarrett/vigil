@@ -1,4 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <rect width="32" height="32" rx="6" fill="#0a0b0d"/>
-  <text x="16" y="23" text-anchor="middle" font-size="20" fill="#00e5a0" font-family="serif">◈</text>
+  <g transform="translate(4 4)" fill="none" stroke="#00e5a0" stroke-width="2" stroke-linejoin="round">
+    <path d="M12 2 22 12 12 22 2 12Z"/>
+    <path d="M12 8 16 12 12 16 8 12Z" fill="#00e5a0" stroke="none"/>
+  </g>
 </svg>
