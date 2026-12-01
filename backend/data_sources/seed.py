@@ -44,7 +44,7 @@ _JOBS = [
     _JobSpec(
         name="customer-data-pipeline", glue_version="4.0", worker_type="G.1X",
         max_capacity=10, timeout=2880, created_days_ago=180, modified_days_ago=1,
-        interval_hours=24, base_seconds=480, jitter=0.08, run_count=20,
+        interval_hours=24, base_seconds=480, jitter=0.08, run_count=30,
         events={
             0: ("FAILED", "Connection timeout: upstream CRM API unresponsive"),
             1: ("FAILED", "Connection timeout: upstream CRM API unresponsive"),
@@ -60,7 +60,7 @@ _JOBS = [
     _JobSpec(
         name="ml-feature-extraction", glue_version="4.0", worker_type="G.2X",
         max_capacity=20, timeout=2880, created_days_ago=90, modified_days_ago=3,
-        interval_hours=24, base_seconds=800, jitter=0.06, run_count=20,
+        interval_hours=24, base_seconds=800, jitter=0.06, run_count=30,
         events={
             1: ("SPIKE", 6.5),
             10: ("FAILED", "Out of memory: executor lost on worker node"),
@@ -69,7 +69,7 @@ _JOBS = [
     _JobSpec(
         name="legacy-etl-migration", glue_version="3.0", worker_type="Standard",
         max_capacity=5, timeout=4320, created_days_ago=730, modified_days_ago=14,
-        interval_hours=24, base_seconds=900, jitter=0.05, run_count=20,
+        interval_hours=24, base_seconds=900, jitter=0.05, run_count=30,
         events={
             3: ("FAILED", "Schema mismatch: column 'legacy_id' not found"),
             11: ("FAILED", "Connection pool exhausted"),
