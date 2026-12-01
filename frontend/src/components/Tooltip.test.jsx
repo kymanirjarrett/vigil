@@ -56,6 +56,12 @@ describe("Tooltip", () => {
     expect(tooltip()).toBeNull();
   });
 
+  it("hides when the control is clicked", async () => {
+    renderButton();
+    await userEvent.click(screen.getByRole("button"));
+    expect(tooltip()).toBeNull();
+  });
+
   it("renders nothing extra when disabled", async () => {
     renderButton({ disabled: true });
     await userEvent.hover(screen.getByRole("button"));

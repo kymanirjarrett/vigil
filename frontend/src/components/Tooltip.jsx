@@ -7,8 +7,9 @@ const CLOSE_DELAY_MS = 120; // time to move the pointer across the gap onto the 
 /**
  * Tooltip for an icon-only control, following WCAG 1.4.13 (content on hover or focus):
  * shows on hover and keyboard focus, closes with Escape, and stays open while the
- * pointer is over it. The child must already have an accessible name (aria-label);
- * the tooltip repeats that name, so it is hidden from screen readers.
+ * pointer is over it. It also hides on click, since the control may move or change
+ * label. The child must already have an accessible name (aria-label); the tooltip
+ * repeats that name, so it is hidden from screen readers.
  *
  * Rendered in a portal with fixed positioning so overflow: hidden on the sidebar
  * can't clip it.
@@ -47,6 +48,7 @@ export default function Tooltip({ label, placement = "right", disabled = false, 
         onMouseLeave={disabled ? undefined : leave}
         onFocus={disabled ? undefined : show}
         onBlur={disabled ? undefined : hide}
+        onClick={disabled ? undefined : hide}
       >
         {children}
       </span>
