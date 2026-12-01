@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { NavLink, Outlet, Link } from "react-router-dom";
 import axios from "axios";
 import { API } from "../api";
+import Tooltip from "./Tooltip";
 
 const NAV_ITEMS = [
   { to: "/app/dashboard",   label: "Dashboard",        icon: "◈", roles: ["admin", "analyst", "guest"] },
@@ -13,6 +14,15 @@ const NAV_ITEMS = [
   { to: "/app/security",    label: "Security Events",  icon: "⊙", roles: ["admin", "guest"] },
   { to: "/app/audit",       label: "Audit Log",        icon: "⊕", roles: ["admin", "guest"] },
 ];
+
+// Matches the CSS breakpoint where the sidebar narrows to an icon strip.
+const NARROW = "(max-width: 768px)";
+const subscribeNarrow = (cb) => {
+  const mq = window.matchMedia?.(NARROW);
+  mq?.addEventListener("change", cb);
+  return () => mq?.removeEventListener("change", cb);
+};
+const isNarrow = () => window.matchMedia?.(NARROW).matches ?? false;
 
 export default function AppShell({ user, onLogout }) {
   const [collapsed, setCollapsed]   = useState(false);
@@ -26,6 +36,12 @@ export default function AppShell({ user, onLogout }) {
     return () => { cancelled = true; };
   }, []);
 
+  const narrow   = useSyncExternalStore(subscribeNarrow, isNarrow);
+  const iconOnly = collapsed || narrow;
+  // Labels stay in the DOM so links keep their accessible names when only icons show.
+  const labelClass = `sidebar-link-label${iconOnly ? " visually-hidden" : ""}`;
+  const collapseLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
+
   const visibleNav = NAV_ITEMS.filter(n => n.roles.includes(user?.role));
 
   return (
@@ -37,26 +53,29 @@ export default function AppShell({ user, onLogout }) {
             <span className="logo-icon">◈</span>
             {!collapsed && <span className="logo-text">VIGIL</span>}
           </div>
-          <button
-            className="sidebar-collapse-btn"
-            onClick={() => setCollapsed(c => !c)}
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            {collapsed ? "›" : "‹"}
-          </button>
+          <Tooltip label={collapseLabel}>
+            <button
+              className="sidebar-collapse-btn"
+              onClick={() => setCollapsed(c => !c)}
+              aria-label={collapseLabel}
+            >
+              <span aria-hidden="true">{collapsed ? "›" : "‹"}</span>
+            </button>
+          </Tooltip>
         </div>
 
         {/* Nav links */}
         <nav className="sidebar-nav">
           {visibleNav.map(item => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) => `sidebar-link${isActive ? " active" : ""}`}
-            >
-              <span className="sidebar-link-icon">{item.icon}</span>
-              {!collapsed && <span className="sidebar-link-label">{item.label}</span>}
-            </NavLink>
+            <Tooltip key={item.to} label={item.label} disabled={!iconOnly}>
+              <NavLink
+                to={item.to}
+                className={({ isActive }) => `sidebar-link${isActive ? " active" : ""}`}
+              >
+                <span className="sidebar-link-icon" aria-hidden="true">{item.icon}</span>
+                <span className={labelClass}>{item.label}</span>
+              </NavLink>
+            </Tooltip>
           ))}
         </nav>
 
@@ -80,10 +99,12 @@ export default function AppShell({ user, onLogout }) {
             </Link>
           )}
 
-          <button className="sidebar-signout" onClick={onLogout}>
-            <span className="sidebar-link-icon">⊗</span>
-            {!collapsed && <span className="sidebar-link-label">Sign out</span>}
-          </button>
+          <Tooltip label="Sign out" disabled={!iconOnly}>
+            <button className="sidebar-signout" onClick={onLogout}>
+              <span className="sidebar-link-icon" aria-hidden="true">⊗</span>
+              <span className={labelClass}>Sign out</span>
+            </button>
+          </Tooltip>
         </div>
       </aside>
 

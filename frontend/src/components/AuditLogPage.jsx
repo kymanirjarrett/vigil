@@ -5,16 +5,16 @@ import { API } from "../api";
 const PAGE_SIZE = 50;
 
 const ACTION_COLORS = {
-  "user.login":      { bg: "rgba(0,229,160,0.1)",  color: "var(--accent)" },
-  "user.signup":     { bg: "rgba(74,158,255,0.1)",  color: "var(--info)" },
-  "alert.triggered": { bg: "rgba(245,166,35,0.12)", color: "var(--warn)" },
+  "user.login":      { bg: "rgba(var(--accent-rgb), 0.1)",  color: "var(--accent)" },
+  "user.signup":     { bg: "rgba(var(--info-rgb), 0.1)",  color: "var(--info)" },
+  "alert.triggered": { bg: "rgba(var(--warn-rgb), 0.12)", color: "var(--warn)" },
 };
 
 function ActionBadge({ action }) {
-  const style = ACTION_COLORS[action] ?? { bg: "rgba(90,95,114,0.15)", color: "var(--muted)" };
+  const style = ACTION_COLORS[action] ?? { bg: "rgba(var(--slate-rgb), 0.15)", color: "var(--muted)" };
   return (
     <span style={{
-      fontSize: "0.65rem", padding: "2px 8px", borderRadius: "3px",
+      fontSize: "var(--fs-2xs)", padding: "2px 8px", borderRadius: "3px",
       fontWeight: 500, background: style.bg, color: style.color, whiteSpace: "nowrap",
     }}>
       {action}
@@ -70,14 +70,14 @@ export default function AuditLogPage() {
       )}
       <div className="panel-header">
         <span className="panel-title">Audit Log</span>
-        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center" }}>
           <select
             value={filterAction}
             onChange={handleFilterChange}
             style={{
               background: "var(--bg)", border: "1px solid var(--border2)", borderRadius: "4px",
               padding: "4px 8px", color: filterAction ? "var(--text)" : "var(--muted)",
-              fontSize: "0.72rem", fontFamily: "var(--font-mono)",
+              fontSize: "var(--fs-sm)", fontFamily: "var(--font-mono)",
             }}
           >
             <option value="">All actions</option>
@@ -112,22 +112,22 @@ export default function AuditLogPage() {
             <tbody>
               {entries.map((e) => (
                 <tr key={e.id} style={{ cursor: "default" }}>
-                  <td style={{ color: "var(--muted)", fontSize: "0.72rem", whiteSpace: "nowrap" }}>
+                  <td style={{ color: "var(--muted)", fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}>
                     {e.created_at ? new Date(e.created_at).toLocaleString() : "—"}
                   </td>
                   <td><ActionBadge action={e.action} /></td>
-                  <td style={{ fontSize: "0.72rem", fontFamily: "var(--font-mono)", color: "var(--muted)" }}>
+                  <td style={{ fontSize: "var(--fs-sm)", fontFamily: "var(--font-mono)", color: "var(--muted)" }}>
                     {e.user_id ? `${e.user_id.slice(0, 8)}…` : "system"}
                   </td>
-                  <td style={{ fontSize: "0.72rem", color: "var(--accent)" }}>
+                  <td style={{ fontSize: "var(--fs-sm)", color: "var(--accent)" }}>
                     {e.resource_type && e.resource_id
                       ? `${e.resource_type}/${e.resource_id.slice(0, 16)}`
                       : (e.resource_type ?? "—")}
                   </td>
-                  <td style={{ fontSize: "0.72rem", fontFamily: "var(--font-mono)", color: "var(--muted)" }}>
+                  <td style={{ fontSize: "var(--fs-sm)", fontFamily: "var(--font-mono)", color: "var(--muted)" }}>
                     {e.ip_address ?? "—"}
                   </td>
-                  <td style={{ fontSize: "0.72rem", color: "var(--muted)", maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <td style={{ fontSize: "var(--fs-sm)", color: "var(--muted)", maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {e.metadata ? JSON.stringify(e.metadata) : "—"}
                   </td>
                 </tr>
@@ -138,7 +138,7 @@ export default function AuditLogPage() {
       </div>
 
       {!loading && totalPages > 1 && (
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", padding: "0.75rem 1.25rem", borderTop: "1px solid var(--border)", fontSize: "0.72rem", color: "var(--muted)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)", padding: "var(--space-3) var(--space-5)", borderTop: "1px solid var(--border)", fontSize: "var(--fs-sm)", color: "var(--muted)" }}>
           <button
             className="btn"
             disabled={page <= 1}

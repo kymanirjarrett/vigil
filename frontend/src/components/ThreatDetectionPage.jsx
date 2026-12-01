@@ -3,8 +3,8 @@ import axios from "axios";
 import { API } from "../api";
 
 const SEVERITY_STYLES = {
-  critical: { bg: "rgba(255,71,87,0.12)",  color: "var(--danger)", label: "CRITICAL" },
-  warning:  { bg: "rgba(255,171,0,0.12)",  color: "var(--warn)",   label: "WARNING"  },
+  critical: { bg: "rgba(var(--danger-rgb), 0.12)",  color: "var(--danger)", label: "CRITICAL" },
+  warning:  { bg: "rgba(var(--warn-rgb), 0.12)",  color: "var(--warn)",   label: "WARNING"  },
 };
 
 const TYPE_LABELS = {
@@ -13,7 +13,7 @@ const TYPE_LABELS = {
 };
 
 function SeverityBadge({ severity }) {
-  const s = SEVERITY_STYLES[severity] ?? { bg: "rgba(90,95,114,0.15)", color: "var(--muted)", label: severity };
+  const s = SEVERITY_STYLES[severity] ?? { bg: "rgba(var(--slate-rgb), 0.15)", color: "var(--muted)", label: severity };
   return (
     <span style={{
       fontSize: "0.62rem", padding: "2px 8px", borderRadius: "3px",
@@ -28,8 +28,8 @@ function SeverityBadge({ severity }) {
 function TypeBadge({ type }) {
   return (
     <span style={{
-      fontSize: "0.65rem", padding: "2px 8px", borderRadius: "3px",
-      fontWeight: 500, background: "rgba(74,158,255,0.1)", color: "var(--info)",
+      fontSize: "var(--fs-2xs)", padding: "2px 8px", borderRadius: "3px",
+      fontWeight: 500, background: "rgba(var(--info-rgb), 0.1)", color: "var(--info)",
       whiteSpace: "nowrap",
     }}>
       {TYPE_LABELS[type] ?? type}
@@ -61,13 +61,13 @@ export default function ThreatDetectionPage() {
   return (
     <div>
       {/* Summary cards */}
-      <div style={{ display: "flex", gap: "1rem", marginBottom: "1.5rem" }}>
+      <div style={{ display: "flex", gap: "var(--space-4)", marginBottom: "var(--space-6)" }}>
         {[
           { label: "Critical Threats",  value: critical, color: critical > 0 ? "var(--danger)" : "var(--muted)" },
           { label: "Warnings",          value: warnings,  color: warnings > 0  ? "var(--warn)"   : "var(--muted)" },
           { label: "Total Findings",    value: anomalies.length, color: "var(--text)" },
         ].map(card => (
-          <div key={card.label} className="panel" style={{ flex: 1, padding: "1rem 1.25rem" }}>
+          <div key={card.label} className="panel" style={{ flex: 1, padding: "var(--space-4) var(--space-5)" }}>
             <div style={{ fontSize: "0.62rem", color: "var(--muted)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "0.4rem" }}>
               {card.label}
             </div>
@@ -81,13 +81,13 @@ export default function ThreatDetectionPage() {
       <div className="panel">
         <div className="panel-header">
           <span className="panel-title">Threat Scan Results</span>
-          <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+          <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center" }}>
             <select
               value={lookback}
               onChange={e => { setData(null); setError(null); setLookback(Number(e.target.value)); }}
               style={{
                 background: "var(--bg)", border: "1px solid var(--border2)", borderRadius: "4px",
-                padding: "4px 8px", color: "var(--text)", fontSize: "0.72rem",
+                padding: "4px 8px", color: "var(--text)", fontSize: "var(--fs-sm)",
                 fontFamily: "var(--font-mono)",
               }}
             >
@@ -127,7 +127,7 @@ export default function ThreatDetectionPage() {
               <tbody>
                 {anomalies.map((a, i) => (
                   <tr key={i}>
-                    <td style={{ color: "var(--muted)", fontSize: "0.72rem", whiteSpace: "nowrap" }}>
+                    <td style={{ color: "var(--muted)", fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}>
                       {a.detected_at ? new Date(a.detected_at).toLocaleString() : "—"}
                     </td>
                     <td><SeverityBadge severity={a.severity} /></td>
@@ -135,7 +135,7 @@ export default function ThreatDetectionPage() {
                     <td style={{ fontSize: "0.75rem", fontFamily: "var(--font-mono)" }}>
                       {a.email ?? a.ip_address ?? "—"}
                     </td>
-                    <td style={{ fontSize: "0.72rem", color: "var(--muted)", maxWidth: 360, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <td style={{ fontSize: "var(--fs-sm)", color: "var(--muted)", maxWidth: 360, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {a.message}
                     </td>
                   </tr>
@@ -146,7 +146,7 @@ export default function ThreatDetectionPage() {
         </div>
 
         {!loading && data && (
-          <div style={{ padding: "0.6rem 1.25rem", borderTop: "1px solid var(--border)", fontSize: "0.67rem", color: "var(--muted)", display: "flex", gap: "1rem" }}>
+          <div style={{ padding: "0.6rem var(--space-5)", borderTop: "1px solid var(--border)", fontSize: "0.67rem", color: "var(--muted)", display: "flex", gap: "var(--space-4)" }}>
             <span>Source: <span style={{ color: data.source === "live" ? "var(--accent)" : "var(--warn)" }}>{data.source}</span></span>
             <span>Window: {data.lookback_hours}h</span>
             {data.source === "sample" && <span style={{ color: "var(--warn)" }}>Sample data: engineered scenarios</span>}
@@ -155,11 +155,11 @@ export default function ThreatDetectionPage() {
       </div>
 
       {/* Detection rules info */}
-      <div className="panel" style={{ marginTop: "1rem" }}>
+      <div className="panel" style={{ marginTop: "var(--space-4)" }}>
         <div className="panel-header">
           <span className="panel-title">Active Detection Rules</span>
         </div>
-        <div style={{ padding: "1rem 1.25rem", display: "flex", gap: "1.5rem", flexWrap: "wrap" }}>
+        <div style={{ padding: "var(--space-4) var(--space-5)", display: "flex", gap: "var(--space-6)", flexWrap: "wrap" }}>
           {[
             {
               type: "BRUTE_FORCE",
@@ -174,11 +174,11 @@ export default function ThreatDetectionPage() {
               desc: "≥ 10 unique accounts targeted from one IP within 5 minutes",
             },
           ].map(rule => (
-            <div key={rule.type} style={{ flex: 1, minWidth: 220, padding: "0.75rem 1rem", background: "var(--bg)", borderRadius: "6px", border: "1px solid var(--border)" }}>
+            <div key={rule.type} style={{ flex: 1, minWidth: 220, padding: "var(--space-3) var(--space-4)", background: "var(--bg)", borderRadius: "6px", border: "1px solid var(--border)" }}>
               <div style={{ fontSize: "0.7rem", fontWeight: 700, color: rule.color, marginBottom: "0.35rem", letterSpacing: "0.04em" }}>
                 {rule.label}
               </div>
-              <div style={{ fontSize: "0.72rem", color: "var(--muted)", lineHeight: 1.5 }}>
+              <div style={{ fontSize: "var(--fs-sm)", color: "var(--muted)", lineHeight: 1.5 }}>
                 {rule.desc}
               </div>
             </div>

@@ -1,18 +1,19 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { API } from "../api";
+import Tooltip from "./Tooltip";
 
 const TABS = { ANOMALIES: "anomalies", ALERTS: "alerts" };
 
 const SEVERITY_STYLE = {
-  critical: { background: "rgba(255,71,87,0.15)", color: "var(--danger)" },
-  warning: { background: "rgba(245,166,35,0.15)", color: "var(--warn)" },
+  critical: { background: "rgba(var(--danger-rgb), 0.15)", color: "var(--danger)" },
+  warning: { background: "rgba(var(--warn-rgb), 0.15)", color: "var(--warn)" },
 };
 
 function deliveryStyle(alert) {
-  if (alert.simulated) return { background: "rgba(90,95,114,0.2)", color: "var(--muted)" };
-  if (alert.sendgrid_status === 202) return { background: "rgba(0,229,160,0.1)", color: "var(--accent)" };
-  return { background: "rgba(255,71,87,0.12)", color: "var(--danger)" };
+  if (alert.simulated) return { background: "rgba(var(--slate-rgb), 0.2)", color: "var(--muted)" };
+  if (alert.sendgrid_status === 202) return { background: "rgba(var(--accent-rgb), 0.1)", color: "var(--accent)" };
+  return { background: "rgba(var(--danger-rgb), 0.12)", color: "var(--danger)" };
 }
 
 export default function HistoryPanel() {
@@ -103,7 +104,7 @@ export default function HistoryPanel() {
     <div className="panel">
       <div className="panel-header">
         <span className="panel-title">Event History</span>
-        <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center" }}>
           <button
             className="btn"
             style={tab === TABS.ANOMALIES ? activeStyle : {}}
@@ -118,9 +119,11 @@ export default function HistoryPanel() {
           >
             Alert Sends
           </button>
-          <button className="btn" onClick={handleRefresh}>
-            ↻
-          </button>
+          <Tooltip label="Refresh history" placement="bottom">
+            <button className="btn" onClick={handleRefresh} aria-label="Refresh history">
+              <span aria-hidden="true">↻</span>
+            </button>
+          </Tooltip>
         </div>
       </div>
 
@@ -156,7 +159,7 @@ export default function HistoryPanel() {
                   return (
                     <tr key={a.id} style={{ cursor: "default" }}>
                       <td
-                        style={{ color: "var(--muted)", fontSize: "0.72rem" }}
+                        style={{ color: "var(--muted)", fontSize: "var(--fs-sm)" }}
                       >
                         {a.detected_at
                           ? new Date(a.detected_at).toLocaleString()
@@ -166,7 +169,7 @@ export default function HistoryPanel() {
                       <td
                         style={{
                           color: "var(--muted)",
-                          fontSize: "0.72rem",
+                          fontSize: "var(--fs-sm)",
                           fontFamily: "var(--font-mono)",
                         }}
                       >
@@ -175,7 +178,7 @@ export default function HistoryPanel() {
                       <td>
                         <span
                           style={{
-                            fontSize: "0.65rem",
+                            fontSize: "var(--fs-2xs)",
                             padding: "2px 7px",
                             borderRadius: "3px",
                             fontWeight: 500,
@@ -188,7 +191,7 @@ export default function HistoryPanel() {
                       <td>
                         <span
                           style={{
-                            fontSize: "0.72rem",
+                            fontSize: "var(--fs-sm)",
                             fontWeight: 600,
                             ...sev,
                           }}
@@ -233,7 +236,7 @@ export default function HistoryPanel() {
               <tbody>
                 {alerts.map((a) => (
                   <tr key={a.id} style={{ cursor: "default" }}>
-                    <td style={{ color: "var(--muted)", fontSize: "0.72rem" }}>
+                    <td style={{ color: "var(--muted)", fontSize: "var(--fs-sm)" }}>
                       {a.sent_at ? new Date(a.sent_at).toLocaleString() : "—"}
                     </td>
                     <td style={{ fontSize: "0.75rem" }}>{a.recipient}</td>
@@ -242,7 +245,7 @@ export default function HistoryPanel() {
                     <td>
                       <span
                         style={{
-                          fontSize: "0.68rem",
+                          fontSize: "var(--fs-xs)",
                           padding: "2px 8px",
                           borderRadius: "3px",
                           ...deliveryStyle(a),

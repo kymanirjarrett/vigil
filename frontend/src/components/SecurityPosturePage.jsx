@@ -16,7 +16,7 @@ const ACTION_COLORS = {
 
 function MetricCard({ label, value, color, sub }) {
   return (
-    <div className="panel" style={{ flex: 1, padding: "1rem 1.25rem", minWidth: 140 }}>
+    <div className="panel" style={{ flex: 1, padding: "var(--space-4) var(--space-5)", minWidth: 140 }}>
       <div style={{
         fontSize: "0.62rem", color: "var(--muted)",
         letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "0.4rem",
@@ -41,13 +41,13 @@ function MetricCard({ label, value, color, sub }) {
 
 const CHART_STYLE = {
   background: "transparent",
-  fontSize: "0.65rem",
+  fontSize: "var(--fs-2xs)",
   fontFamily: "var(--font-mono)",
 };
 
 const TOOLTIP_STYLE = {
-  backgroundColor: "#111318",
-  border: "1px solid #2a2d38",
+  backgroundColor: "var(--surface)",
+  border: "1px solid var(--border2)",
   borderRadius: 4,
   fontSize: "0.7rem",
   fontFamily: "DM Mono, monospace",
@@ -76,7 +76,7 @@ export default function SecurityPosturePage() {
   return (
     <div>
       {/* ── Summary cards ───────────────────────────────────────────────── */}
-      <div style={{ display: "flex", gap: "1rem", marginBottom: "1.5rem", flexWrap: "wrap" }}>
+      <div style={{ display: "flex", gap: "var(--space-4)", marginBottom: "var(--space-6)", flexWrap: "wrap" }}>
         <MetricCard
           label="Critical Threats"
           value={loading ? "—" : anomaly.critical ?? 0}
@@ -108,45 +108,45 @@ export default function SecurityPosturePage() {
       </div>
 
       {error && (
-        <div className="panel" style={{ padding: "1.5rem", color: "var(--danger)", textAlign: "center" }}>
+        <div className="panel" style={{ padding: "var(--space-6)", color: "var(--danger)", textAlign: "center" }}>
           {error}
         </div>
       )}
 
       {/* ── Login activity line chart ────────────────────────────────────── */}
-      <div className="panel" style={{ marginBottom: "1rem" }}>
+      <div className="panel" style={{ marginBottom: "var(--space-4)" }}>
         <div className="panel-header">
           <span className="panel-title">Login Activity — Last 24h</span>
           <button className="btn" onClick={() => { setData(null); setTick(t => t + 1); }}>
             ↻ Refresh
           </button>
         </div>
-        <div style={{ padding: "1rem 0.5rem 0.5rem" }}>
+        <div style={{ padding: "var(--space-4) var(--space-2) var(--space-2)" }}>
           {loading ? (
             <div className="state-msg">Loading...</div>
           ) : (
             <ResponsiveContainer width="100%" height={200}>
               <LineChart data={data?.login_activity ?? []} style={CHART_STYLE}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e2028" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis
                   dataKey="hour"
-                  tick={{ fill: "#5a5f72", fontSize: 10 }}
+                  tick={{ fill: "var(--muted)", fontSize: 10 }}
                   tickLine={false}
                   interval={3}
                 />
-                <YAxis tick={{ fill: "#5a5f72", fontSize: 10 }} tickLine={false} axisLine={false} />
+                <YAxis tick={{ fill: "var(--muted)", fontSize: 10 }} tickLine={false} axisLine={false} />
                 <Tooltip contentStyle={TOOLTIP_STYLE} />
                 <Legend
-                  wrapperStyle={{ fontSize: "0.7rem", paddingTop: "0.5rem" }}
+                  wrapperStyle={{ fontSize: "0.7rem", paddingTop: "var(--space-2)" }}
                   formatter={v => v.charAt(0).toUpperCase() + v.slice(1)}
                 />
                 <Line
                   type="monotone" dataKey="successes"
-                  stroke="#00e5a0" strokeWidth={2} dot={false} name="successes"
+                  stroke="var(--accent)" strokeWidth={2} dot={false} name="successes"
                 />
                 <Line
                   type="monotone" dataKey="failures"
-                  stroke="#ff4757" strokeWidth={2} dot={false} name="failures"
+                  stroke="var(--danger)" strokeWidth={2} dot={false} name="failures"
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -155,7 +155,7 @@ export default function SecurityPosturePage() {
       </div>
 
       {/* ── Bottom row: Top IPs + Users by Role ─────────────────────────── */}
-      <div style={{ display: "flex", gap: "1rem", marginBottom: "1rem", flexWrap: "wrap" }}>
+      <div style={{ display: "flex", gap: "var(--space-4)", marginBottom: "var(--space-4)", flexWrap: "wrap" }}>
 
         {/* Top source IPs */}
         <div className="panel" style={{ flex: "1 1 340px" }}>
@@ -202,7 +202,7 @@ export default function SecurityPosturePage() {
           <div className="panel-header">
             <span className="panel-title">Users by Role</span>
           </div>
-          <div style={{ padding: "1rem 0.5rem 0.5rem" }}>
+          <div style={{ padding: "var(--space-4) var(--space-2) var(--space-2)" }}>
             {loading ? (
               <div className="state-msg">Loading...</div>
             ) : (
@@ -212,11 +212,11 @@ export default function SecurityPosturePage() {
                   style={CHART_STYLE}
                   barSize={32}
                 >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1e2028" vertical={false} />
-                  <XAxis dataKey="role" tick={{ fill: "#5a5f72", fontSize: 11 }} tickLine={false} />
-                  <YAxis allowDecimals={false} tick={{ fill: "#5a5f72", fontSize: 10 }} tickLine={false} axisLine={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
+                  <XAxis dataKey="role" tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fill: "var(--muted)", fontSize: 10 }} tickLine={false} axisLine={false} />
                   <Tooltip contentStyle={TOOLTIP_STYLE} />
-                  <Bar dataKey="count" name="users" fill="#4a9eff" radius={[3, 3, 0, 0]} />
+                  <Bar dataKey="count" name="users" fill="var(--info)" radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -229,7 +229,7 @@ export default function SecurityPosturePage() {
         <div className="panel-header">
           <span className="panel-title">Recent Security Events</span>
           {data?.source && (
-            <span style={{ fontSize: "0.65rem", color: data.source === "live" ? "var(--accent)" : "var(--warn)" }}>
+            <span style={{ fontSize: "var(--fs-2xs)", color: data.source === "live" ? "var(--accent)" : "var(--warn)" }}>
               {data.source}
             </span>
           )}
@@ -252,15 +252,15 @@ export default function SecurityPosturePage() {
               <tbody>
                 {data.security_events.map((e, i) => (
                   <tr key={i}>
-                    <td style={{ color: "var(--muted)", fontSize: "0.72rem", whiteSpace: "nowrap" }}>
+                    <td style={{ color: "var(--muted)", fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}>
                       {e.created_at ? new Date(e.created_at).toLocaleString() : "—"}
                     </td>
                     <td>
                       <span style={{
-                        fontSize: "0.65rem", padding: "2px 7px", borderRadius: "3px",
+                        fontSize: "var(--fs-2xs)", padding: "2px 7px", borderRadius: "3px",
                         fontWeight: 600,
                         color: ACTION_COLORS[e.action] ?? "var(--muted)",
-                        background: "rgba(255,255,255,0.04)",
+                        background: "rgba(var(--white-rgb), 0.04)",
                       }}>
                         {e.action}
                       </span>
@@ -268,7 +268,7 @@ export default function SecurityPosturePage() {
                     <td style={{ fontSize: "0.75rem", fontFamily: "var(--font-mono)" }}>
                       {e.resource_id ?? "—"}
                     </td>
-                    <td style={{ fontSize: "0.72rem", fontFamily: "var(--font-mono)", color: "var(--muted)" }}>
+                    <td style={{ fontSize: "var(--fs-sm)", fontFamily: "var(--font-mono)", color: "var(--muted)" }}>
                       {e.ip_address ?? "—"}
                     </td>
                   </tr>

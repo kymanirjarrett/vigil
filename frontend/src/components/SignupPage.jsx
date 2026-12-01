@@ -89,7 +89,7 @@ export default function SignupPage({ onLogin }) {
           {loading ? "Creating account…" : "Create account"}
         </button>
 
-        <p style={{ textAlign: "center", fontSize: "0.72rem", color: "var(--muted)", marginTop: "1rem" }}>
+        <p style={{ textAlign: "center", fontSize: "var(--fs-sm)", color: "var(--muted)", marginTop: "var(--space-4)" }}>
           Already have an account?{" "}
           <Link to="/login" style={{ color: "var(--accent)", textDecoration: "none" }}>
             Sign in

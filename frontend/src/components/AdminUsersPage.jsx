@@ -9,12 +9,12 @@ function isLocked(user) {
 
 function StatusBadge({ user }) {
   if (!user.is_active) {
-    return <span style={{ fontSize: "0.62rem", padding: "2px 8px", borderRadius: "3px", background: "rgba(90,95,114,0.2)", color: "var(--muted)", fontWeight: 600 }}>INACTIVE</span>;
+    return <span style={{ fontSize: "0.62rem", padding: "2px 8px", borderRadius: "3px", background: "rgba(var(--slate-rgb), 0.2)", color: "var(--muted)", fontWeight: 600 }}>INACTIVE</span>;
   }
   if (isLocked(user)) {
-    return <span style={{ fontSize: "0.62rem", padding: "2px 8px", borderRadius: "3px", background: "rgba(255,71,87,0.12)", color: "var(--danger)", fontWeight: 600 }}>LOCKED</span>;
+    return <span style={{ fontSize: "0.62rem", padding: "2px 8px", borderRadius: "3px", background: "rgba(var(--danger-rgb), 0.12)", color: "var(--danger)", fontWeight: 600 }}>LOCKED</span>;
   }
-  return <span style={{ fontSize: "0.62rem", padding: "2px 8px", borderRadius: "3px", background: "rgba(0,229,160,0.1)", color: "var(--accent)", fontWeight: 600 }}>ACTIVE</span>;
+  return <span style={{ fontSize: "0.62rem", padding: "2px 8px", borderRadius: "3px", background: "rgba(var(--accent-rgb), 0.1)", color: "var(--accent)", fontWeight: 600 }}>ACTIVE</span>;
 }
 
 function RoleBadge({ role }) {
@@ -22,7 +22,7 @@ function RoleBadge({ role }) {
   return (
     <span style={{
       fontSize: "0.62rem", padding: "2px 8px", borderRadius: "3px", fontWeight: 600,
-      background: isAdmin ? "rgba(74,158,255,0.12)" : "rgba(90,95,114,0.15)",
+      background: isAdmin ? "rgba(var(--info-rgb), 0.12)" : "rgba(var(--slate-rgb), 0.15)",
       color: isAdmin ? "var(--info)" : "var(--muted)",
     }}>
       {role}
@@ -103,13 +103,13 @@ export default function AdminUsersPage({ currentUserId }) {
   return (
     <div>
       {/* Summary cards */}
-      <div style={{ display: "flex", gap: "1rem", marginBottom: "1.5rem", flexWrap: "wrap" }}>
+      <div style={{ display: "flex", gap: "var(--space-4)", marginBottom: "var(--space-6)", flexWrap: "wrap" }}>
         {[
           { label: "Active Users",    value: loading ? "—" : activeCount,   color: "var(--accent)" },
           { label: "Locked Accounts", value: loading ? "—" : lockedCount,   color: lockedCount > 0 ? "var(--danger)" : "var(--muted)" },
           { label: "Inactive",        value: loading ? "—" : inactiveCount, color: inactiveCount > 0 ? "var(--muted)" : "var(--muted)" },
         ].map(c => (
-          <div key={c.label} className="panel" style={{ flex: 1, padding: "1rem 1.25rem", minWidth: 140 }}>
+          <div key={c.label} className="panel" style={{ flex: 1, padding: "var(--space-4) var(--space-5)", minWidth: 140 }}>
             <div style={{ fontSize: "0.62rem", color: "var(--muted)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "0.4rem" }}>{c.label}</div>
             <div style={{ fontSize: "1.75rem", fontWeight: 700, color: c.color, fontFamily: "var(--font-mono)" }}>{c.value}</div>
           </div>
@@ -123,7 +123,7 @@ export default function AdminUsersPage({ currentUserId }) {
         </div>
 
         {error && (
-          <div style={{ padding: "0.75rem 1.25rem", color: "var(--danger)", fontSize: "0.75rem" }}>{error}</div>
+          <div style={{ padding: "var(--space-3) var(--space-5)", color: "var(--danger)", fontSize: "0.75rem" }}>{error}</div>
         )}
 
         <div className="table-wrap">
@@ -149,12 +149,12 @@ export default function AdminUsersPage({ currentUserId }) {
                       <td style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem" }}>
                         {u.email}
                         {self && (
-                          <span style={{ marginLeft: "0.5rem", fontSize: "0.6rem", color: "var(--muted)", fontStyle: "italic" }}>you</span>
+                          <span style={{ marginLeft: "var(--space-2)", fontSize: "0.6rem", color: "var(--muted)", fontStyle: "italic" }}>you</span>
                         )}
                       </td>
                       <td><RoleBadge role={u.role} /></td>
                       <td><StatusBadge user={u} /></td>
-                      <td style={{ fontSize: "0.72rem", color: "var(--muted)", whiteSpace: "nowrap" }}>
+                      <td style={{ fontSize: "var(--fs-sm)", color: "var(--muted)", whiteSpace: "nowrap" }}>
                         {u.last_login_at ? new Date(u.last_login_at).toLocaleString() : "—"}
                       </td>
                       <td>
@@ -166,7 +166,7 @@ export default function AdminUsersPage({ currentUserId }) {
                                 className="btn"
                                 disabled={busy}
                                 onClick={() => handleRoleToggle(u)}
-                                style={{ fontSize: "0.65rem", padding: "3px 8px" }}
+                                style={{ fontSize: "var(--fs-2xs)", padding: "3px 8px" }}
                                 title={`Change to ${u.role === "admin" ? "analyst" : "admin"}`}
                               >
                                 → {u.role === "admin" ? "analyst" : "admin"}
@@ -178,7 +178,7 @@ export default function AdminUsersPage({ currentUserId }) {
                                 disabled={busy}
                                 onClick={() => handleToggleActive(u)}
                                 style={{
-                                  fontSize: "0.65rem", padding: "3px 8px",
+                                  fontSize: "var(--fs-2xs)", padding: "3px 8px",
                                   color: u.is_active ? "var(--danger)" : "var(--accent)",
                                   borderColor: u.is_active ? "var(--danger)" : "var(--accent)",
                                 }}
@@ -192,7 +192,7 @@ export default function AdminUsersPage({ currentUserId }) {
                                   className="btn"
                                   disabled={busy}
                                   onClick={() => handleUnlock(u)}
-                                  style={{ fontSize: "0.65rem", padding: "3px 8px", color: "var(--warn)", borderColor: "var(--warn)" }}
+                                  style={{ fontSize: "var(--fs-2xs)", padding: "3px 8px", color: "var(--warn)", borderColor: "var(--warn)" }}
                                 >
                                   Unlock
                                 </button>
@@ -203,7 +203,7 @@ export default function AdminUsersPage({ currentUserId }) {
                                 className="btn"
                                 disabled={busy}
                                 onClick={() => handleRevokeSessions(u)}
-                                style={{ fontSize: "0.65rem", padding: "3px 8px", color: "var(--muted)" }}
+                                style={{ fontSize: "var(--fs-2xs)", padding: "3px 8px", color: "var(--muted)" }}
                                 title="Revoke all active sessions"
                               >
                                 ⊗ Sessions

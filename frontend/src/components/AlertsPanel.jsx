@@ -61,7 +61,7 @@ export default function AlertsPanel({ jobName, user }) {
         <span className="panel-title">Alert Configuration</span>
       </div>
 
-      <div style={{ padding: "1.25rem", display: "flex", flexDirection: "column", gap: "1rem" }}>
+      <div style={{ padding: "var(--space-5)", display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
 
         <div style={{ fontSize: "0.75rem", color: "var(--muted)" }}>
           Scanning job:{" "}
@@ -71,7 +71,7 @@ export default function AlertsPanel({ jobName, user }) {
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-          <label style={{ fontSize: "0.65rem", color: "var(--muted)", letterSpacing: "0.08em", textTransform: "uppercase" }}>
+          <label style={{ fontSize: "var(--fs-2xs)", color: "var(--muted)", letterSpacing: "0.08em", textTransform: "uppercase" }}>
             Recipient Email
           </label>
           <input
@@ -95,7 +95,7 @@ export default function AlertsPanel({ jobName, user }) {
           />
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--space-4)" }}>
           <div style={{ position: "relative", display: "inline-block" }}>
             <button
               className="btn"
@@ -115,7 +115,7 @@ export default function AlertsPanel({ jobName, user }) {
           </div>
 
           {!canTrigger && (
-            <span style={{ fontSize: "0.72rem", color: "var(--muted)", fontStyle: "italic" }}>
+            <span style={{ fontSize: "var(--fs-sm)", color: "var(--muted)", fontStyle: "italic" }}>
               Your role can view alerts but cannot trigger them.
             </span>
           )}

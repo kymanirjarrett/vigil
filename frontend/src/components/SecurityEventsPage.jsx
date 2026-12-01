@@ -5,16 +5,16 @@ import { API } from "../api";
 const PAGE_SIZE = 50;
 
 const EVENT_STYLES = {
-  login_success: { bg: "rgba(0,229,160,0.1)",  color: "var(--accent)",  label: "login_success" },
-  login_failure: { bg: "rgba(255,71,87,0.12)", color: "var(--danger)",  label: "login_failure" },
-  signup:        { bg: "rgba(74,158,255,0.1)",  color: "var(--info)",    label: "signup" },
+  login_success: { bg: "rgba(var(--accent-rgb), 0.1)",  color: "var(--accent)",  label: "login_success" },
+  login_failure: { bg: "rgba(var(--danger-rgb), 0.12)", color: "var(--danger)",  label: "login_failure" },
+  signup:        { bg: "rgba(var(--info-rgb), 0.1)",  color: "var(--info)",    label: "signup" },
 };
 
 function EventBadge({ type }) {
-  const s = EVENT_STYLES[type] ?? { bg: "rgba(90,95,114,0.15)", color: "var(--muted)", label: type };
+  const s = EVENT_STYLES[type] ?? { bg: "rgba(var(--slate-rgb), 0.15)", color: "var(--muted)", label: type };
   return (
     <span style={{
-      fontSize: "0.65rem", padding: "2px 8px", borderRadius: "3px",
+      fontSize: "var(--fs-2xs)", padding: "2px 8px", borderRadius: "3px",
       fontWeight: 500, background: s.bg, color: s.color, whiteSpace: "nowrap",
     }}>
       {s.label}
@@ -72,13 +72,13 @@ export default function SecurityEventsPage() {
       )}
       {/* Summary cards */}
       {events && (
-        <div style={{ display: "flex", gap: "1rem", marginBottom: "1.5rem" }}>
+        <div style={{ display: "flex", gap: "var(--space-4)", marginBottom: "var(--space-6)" }}>
           {[
             { label: "Login Failures (page)", value: failures, color: failures > 0 ? "var(--danger)" : "var(--muted)" },
             { label: "Login Successes (page)", value: successes, color: "var(--accent)" },
             { label: "Total Events", value: total, color: "var(--text)" },
           ].map(card => (
-            <div key={card.label} className="panel" style={{ flex: 1, padding: "1rem 1.25rem" }}>
+            <div key={card.label} className="panel" style={{ flex: 1, padding: "var(--space-4) var(--space-5)" }}>
               <div style={{ fontSize: "0.62rem", color: "var(--muted)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "0.4rem" }}>
                 {card.label}
               </div>
@@ -93,14 +93,14 @@ export default function SecurityEventsPage() {
       <div className="panel">
         <div className="panel-header">
           <span className="panel-title">Auth Event Log</span>
-          <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+          <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center" }}>
             <select
               value={filterType}
               onChange={handleFilterChange}
               style={{
                 background: "var(--bg)", border: "1px solid var(--border2)", borderRadius: "4px",
                 padding: "4px 8px", color: filterType ? "var(--text)" : "var(--muted)",
-                fontSize: "0.72rem", fontFamily: "var(--font-mono)",
+                fontSize: "var(--fs-sm)", fontFamily: "var(--font-mono)",
               }}
             >
               <option value="">All event types</option>
@@ -134,17 +134,17 @@ export default function SecurityEventsPage() {
               <tbody>
                 {events.map((e) => (
                   <tr key={e.id} style={{ cursor: "default" }}>
-                    <td style={{ color: "var(--muted)", fontSize: "0.72rem", whiteSpace: "nowrap" }}>
+                    <td style={{ color: "var(--muted)", fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}>
                       {e.created_at ? new Date(e.created_at).toLocaleString() : "—"}
                     </td>
                     <td><EventBadge type={e.event_type} /></td>
                     <td style={{ fontSize: "0.75rem", fontFamily: "var(--font-mono)" }}>
                       {e.email}
                     </td>
-                    <td style={{ fontSize: "0.72rem", fontFamily: "var(--font-mono)", color: "var(--muted)" }}>
+                    <td style={{ fontSize: "var(--fs-sm)", fontFamily: "var(--font-mono)", color: "var(--muted)" }}>
                       {e.ip_address ?? "—"}
                     </td>
-                    <td style={{ fontSize: "0.68rem", color: "var(--muted)", maxWidth: 240, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <td style={{ fontSize: "var(--fs-xs)", color: "var(--muted)", maxWidth: 240, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {e.user_agent ?? "—"}
                     </td>
                   </tr>
@@ -155,7 +155,7 @@ export default function SecurityEventsPage() {
         </div>
 
         {!loading && totalPages > 1 && (
-          <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", padding: "0.75rem 1.25rem", borderTop: "1px solid var(--border)", fontSize: "0.72rem", color: "var(--muted)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)", padding: "var(--space-3) var(--space-5)", borderTop: "1px solid var(--border)", fontSize: "var(--fs-sm)", color: "var(--muted)" }}>
             <button
               className="btn"
               disabled={page <= 1}
