@@ -76,6 +76,7 @@ export default function AppShell({ user, onLogout }) {
 
   return (
     <div className={`shell${collapsed ? " shell-collapsed" : ""}`}>
+      <a className="skip-link" href="#main">Skip to content</a>
       <aside className="sidebar">
         {/* Logo + collapse */}
         <div className="sidebar-logo-row">
@@ -83,6 +84,8 @@ export default function AppShell({ user, onLogout }) {
             <LogoMark />
             {!iconOnly && <span className="logo-text">VIGIL</span>}
           </div>
+          {/* Phones always show the icon rail, so collapsing does nothing there. */}
+          {!narrow && (
           <Tooltip label={collapseLabel}>
             <button
               className="sidebar-collapse-btn"
@@ -92,6 +95,7 @@ export default function AppShell({ user, onLogout }) {
               <Icon name={collapsed ? "chevronRight" : "chevronLeft"} size={16} />
             </button>
           </Tooltip>
+          )}
         </div>
 
         <Tooltip label={`Search (${SHORTCUT_LABEL})`} disabled={!iconOnly}>
@@ -158,7 +162,7 @@ export default function AppShell({ user, onLogout }) {
         </div>
       </aside>
 
-      <main className="shell-main">
+      <main className="shell-main" id="main" tabIndex={-1}>
         {/* Pages load on first visit; the sidebar stays put while they do. */}
         <Suspense fallback={<div className="route-loading" role="status"><span className="visually-hidden">Loading</span></div>}>
           <Outlet context={{ user }} />

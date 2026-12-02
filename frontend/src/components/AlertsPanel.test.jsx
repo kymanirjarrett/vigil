@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axios from "axios";
@@ -11,7 +11,8 @@ describe("AlertsPanel", () => {
     axios.post.mockResolvedValue({
       data: { sent: true, simulated: true, anomaly_count: 1, recipient: "oncall@example.com" },
     });
-    render(<AlertsPanel jobName={JOB} user={{ role: "guest" }} />);
+    const onSent = vi.fn();
+    render(<AlertsPanel jobName={JOB} user={{ role: "guest" }} onSent={onSent} />);
 
     expect(screen.queryByLabelText("Recipient email")).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "Scan and send alert" }));
@@ -20,6 +21,7 @@ describe("AlertsPanel", () => {
       job_name: JOB, recipient_email: "oncall@example.com",
     });
     expect(screen.getByRole("status")).toHaveTextContent(/Simulated on sample data/);
+    expect(onSent).toHaveBeenCalled(); // the dashboard refreshes "Last alert sent"
   });
 
   it("asks admins for a recipient, with a labelled field", async () => {

@@ -2,6 +2,7 @@ import { lazy, Suspense, useState, useEffect } from "react";
 import { Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { API } from "./api";
+import usePageTitle from "./usePageTitle";
 import LandingPage from "./components/LandingPage";
 // The landing page ships in the main bundle (it is prerendered and hydrated).
 // Everything behind sign-in loads on first visit, so recharts and qrcode stay
@@ -28,6 +29,7 @@ const _storedUser = (() => {
 if (_stored) axios.defaults.headers.common["Authorization"] = `Bearer ${_stored}`;
 
 function Page({ title, subtitle, children }) {
+  usePageTitle(title);
   return (
     <>
       <div className="page-title">

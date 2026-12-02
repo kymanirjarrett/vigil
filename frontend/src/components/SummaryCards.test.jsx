@@ -47,8 +47,11 @@ describe("SummaryCards", () => {
   });
 
   it("reports a failed load", () => {
-    render(<SummaryCards error />);
-    expect(screen.getByText("Failed to load the summary.")).toBeInTheDocument();
+    const onRetry = vi.fn();
+    render(<SummaryCards error onRetry={onRetry} />);
+    expect(screen.getByText(/Couldn't load the summary/)).toBeInTheDocument();
+    screen.getByRole("button", { name: "Try again" }).click();
+    expect(onRetry).toHaveBeenCalled();
   });
 });
 

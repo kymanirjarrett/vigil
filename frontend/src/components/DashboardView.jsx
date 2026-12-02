@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { API } from "../api";
+import usePageTitle from "../usePageTitle";
 import SummaryCards from "./SummaryCards";
 import TrendChart from "./TrendChart";
 import JobsTable from "./JobsTable";
@@ -20,15 +21,19 @@ export default function DashboardView() {
   const [summary, setSummary] = useState(null);
   const [summaryError, setSummaryError] = useState(false);
   const detailHeading = useRef(null);
+  usePageTitle(selectedJob ? `${selectedJob} · Pipeline health` : "Pipeline health");
 
   // One request feeds the cards and every row's sparkline (no request per job).
+  // Re-run after an alert is sent, so "Last alert sent" is never stale.
+  const [summaryVersion, setSummaryVersion] = useState(0);
+  const refreshSummary = () => { setSummaryError(false); setSummaryVersion(v => v + 1); };
   useEffect(() => {
     let cancelled = false;
     axios.get(`${API}/api/v1/glue/summary`)
       .then(res => { if (!cancelled) setSummary(res.data); })
       .catch(() => { if (!cancelled) setSummaryError(true); });
     return () => { cancelled = true; };
-  }, []);
+  }, [summaryVersion]);
 
   // Selection lives in the URL (?job=), so it can be linked, bookmarked and opened from Cmd K.
   const selectJob = (name) => {
@@ -47,7 +52,8 @@ export default function DashboardView() {
   // details into view and move focus there so keyboard users land on them.
   useEffect(() => {
     if (!selectedJob) return;
-    detailHeading.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    detailHeading.current?.scrollIntoView?.({ behavior: reduce ? "auto" : "smooth", block: "start" });
     detailHeading.current?.focus({ preventScroll: true });
   }, [selectedJob]);
 
@@ -72,7 +78,7 @@ export default function DashboardView() {
       </div>
 
       <AnomalyBanner />
-      <SummaryCards summary={summary} error={summaryError} />
+      <SummaryCards summary={summary} error={summaryError} onRetry={refreshSummary} />
       <JobsTable
         onSelectJob={selectJob}
         selectedJob={selectedJob}
@@ -91,7 +97,7 @@ export default function DashboardView() {
             )}
           </div>
           {/* The action comes before the evidence, so it's on screen when the job opens. */}
-          <AlertsPanel jobName={selectedJob} user={user} />
+          <AlertsPanel jobName={selectedJob} user={user} onSent={refreshSummary} />
           <JobRunsPanel jobName={selectedJob} onClose={closeJob} />
         </section>
       )}

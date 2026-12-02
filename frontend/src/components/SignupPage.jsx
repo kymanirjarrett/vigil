@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import { API } from "../api";
+import usePageTitle from "../usePageTitle";
 import { LogoMark } from "./LandingPage";
 
 export default function SignupPage({ onLogin }) {
+  usePageTitle("Create an account");
   const [email, setEmail]       = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm]   = useState("");

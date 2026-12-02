@@ -25,6 +25,9 @@ describe("TrendChart", () => {
   it("reports a failed load", async () => {
     axios.get.mockRejectedValue(new Error("down"));
     render(<TrendChart />);
-    expect(await screen.findByText("Failed to load trends.")).toBeInTheDocument();
+    expect(await screen.findByText(/Couldn't load trends/)).toBeInTheDocument();
+    const calls = trendCalls().length;
+    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(trendCalls().length).toBe(calls + 1);
   });
 });

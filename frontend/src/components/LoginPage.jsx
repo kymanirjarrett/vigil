@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import axios from "axios";
 import { API } from "../api";
+import usePageTitle from "../usePageTitle";
 import TryDemoButton from "./TryDemoButton";
 import { LogoMark } from "./LandingPage";
 
@@ -159,6 +160,7 @@ function TotpStep({ tempToken, onSuccess, onBack }) {
 }
 
 export default function LoginPage({ onLogin }) {
+  usePageTitle("Sign in");
   const [tempToken, setTempToken] = useState(null);
 
   const handleCredentials = (data) => {

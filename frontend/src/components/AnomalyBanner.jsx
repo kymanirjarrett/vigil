@@ -4,6 +4,7 @@ import axios from "axios";
 import { API } from "../api";
 import Icon from "./Icon";
 import Tooltip from "./Tooltip";
+import { Skeleton } from "./Skeleton";
 
 const TYPE_LABEL = {
   DURATION_SPIKE: "Duration spike",
@@ -71,7 +72,16 @@ export default function AnomalyBanner() {
       </p>
     );
   }
-  if (loading || !data) return null;
+  // Reserve the banner's space while checking, so the page doesn't jump when it appears.
+  if (loading || !data) {
+    return (
+      <div className="anomalies" role="status">
+        <span className="visually-hidden">Checking for anomalies</span>
+        <Skeleton width="40%" height={24} />
+        <Skeleton height={64} className="skeleton-gap" />
+      </div>
+    );
+  }
 
   const visible = data.anomalies.filter((a) => !dismissed.includes(a.run_id));
   if (visible.length === 0) return null;
