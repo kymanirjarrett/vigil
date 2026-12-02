@@ -154,3 +154,39 @@ def test_alert_history_masks_recipients_for_non_admins(client, make_user, guest_
     assert recipients(auth_header(admin)) == ["visitor@example.com"]
     assert recipients(auth_header(make_user("analyst"))) == ["v***@example.com"]
     assert recipients(guest_headers) == ["v***@example.com"]
+
+
+# ── Read permissions are enforced ─────────────────────────────────────────────
+
+@pytest.mark.parametrize("perm,path", [
+    ("jobs:read",      "/api/v1/glue/jobs"),
+    ("anomalies:read", "/api/v1/anomalies/summary"),
+    ("anomalies:read", "/api/v1/history/anomalies"),
+    ("alerts:read",    "/api/v1/history/alerts"),
+])
+def test_revoking_a_read_permission_blocks_its_routes(client, make_user, perm, path):
+    admin, analyst = make_user("admin"), make_user("analyst")
+    grant = f"/api/v1/admin/roles/analyst/permissions/{perm}"
+    assert client.get(path, headers=auth_header(analyst)).status_code == 200
+    client.delete(grant, headers=auth_header(admin))
+    try:
+        assert client.get(path, headers=auth_header(analyst)).status_code == 403
+    finally:
+        client.post(grant, headers=auth_header(admin))
+    assert client.get(path, headers=auth_header(analyst)).status_code == 200
+
+
+def test_scan_records_and_summary_only_reads(client, make_user):
+    headers = auth_header(make_user())
+    summary = client.get("/api/v1/anomalies/summary", headers=headers)
+    scan = client.post("/api/v1/anomalies/scan", headers=headers)
+    assert summary.status_code == scan.status_code == 200
+    assert summary.json()["anomaly_count"] == scan.json()["anomaly_count"]
+
+
+def test_admin_user_list_is_paginated(client, make_user):
+    admin = make_user("admin")
+    for _ in range(3):
+        make_user("analyst")
+    page = client.get("/api/v1/admin/users?page=2&page_size=2", headers=auth_header(admin)).json()
+    assert page["total"] == 4 and len(page["users"]) == 2 and page["page"] == 2

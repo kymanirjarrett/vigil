@@ -30,3 +30,18 @@ def test_every_route_has_a_default_rate_limit(client, make_user):
     assert codes[:120] == [200] * 120 and codes[120] == 429
     # /health stays exempt for uptime monitors.
     assert all(client.get("/health").status_code == 200 for _ in range(130))
+
+
+def test_deep_health_prunes_long_expired_sessions(client, make_user, db):
+    from datetime import UTC, datetime, timedelta
+
+    from models import RefreshToken
+    user = make_user()
+    now = datetime.now(UTC)
+    for days_ago, name in [(3, "old"), (-1, "live")]:
+        db.add(RefreshToken(user_id=user.id, token_hash=name, family_id=user.id,
+                            expires_at=now - timedelta(days=days_ago)))
+    db.commit()
+    assert client.get("/health/deep").status_code == 200
+    db.expire_all()
+    assert [t.token_hash for t in db.query(RefreshToken).all()] == ["live"]
