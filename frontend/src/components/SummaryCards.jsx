@@ -22,9 +22,14 @@ function lastAlertText(alert) {
 }
 
 /** The four dashboard cards, from GET /api/v1/glue/summary (fetched by DashboardView). */
-export default function SummaryCards({ summary, error }) {
+export default function SummaryCards({ summary, error, onRetry }) {
   if (error) {
-    return <div className="panel state-msg" style={{ color: "var(--danger)" }}>Failed to load the summary.</div>;
+    return (
+      <div className="panel state-msg state-error">
+        Couldn't load the summary. The server may be waking up.
+        {onRetry && <button className="btn" onClick={onRetry}>Try again</button>}
+      </div>
+    );
   }
   if (!summary) return <CardsSkeleton label="Loading summary" />;
 

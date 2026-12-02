@@ -12,7 +12,7 @@ function alertAccess(user) {
 
 const DEMO_INBOX = "oncall@example.com";
 
-export default function AlertsPanel({ jobName, user }) {
+export default function AlertsPanel({ jobName, user, onSent }) {
   const [email, setEmail]     = useState("");
   const [status, setStatus]   = useState(null);
   const [message, setMessage] = useState("");
@@ -34,6 +34,7 @@ export default function AlertsPanel({ jobName, user }) {
       if (res.data.sent) {
         const count = `${res.data.anomaly_count} anomal${res.data.anomaly_count !== 1 ? "ies" : "y"}`;
         setStatus("sent");
+        onSent?.();
         setMessage(res.data.simulated
           ? `Alert sent to ${res.data.recipient}: ${count}. Simulated on sample data, so no email left the server. It now shows in the event history.`
           : `Alert sent to ${res.data.recipient}: ${count} reported.`);

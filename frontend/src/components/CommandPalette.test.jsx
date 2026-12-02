@@ -31,6 +31,7 @@ describe("App shell", () => {
     expect(screen.getByRole("group", { name: "Security" })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Admin" })).toBeNull(); // guest
     expect(screen.getByRole("link", { name: "Threat detection" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Skip to content" })).toHaveAttribute("href", "#main");
   });
 
   it("opens quick actions with Ctrl K and goes to a page from the keyboard", async () => {

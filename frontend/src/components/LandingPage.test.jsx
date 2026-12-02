@@ -40,17 +40,16 @@ describe("LandingPage", () => {
   it("switches preview tabs by click and arrow keys", async () => {
     render(<MemoryRouter><LandingPage onLogin={vi.fn()} /></MemoryRouter>);
     const tab = (name) => screen.getByRole("tab", { name });
-    expect(tab("Dashboard")).toHaveAttribute("aria-selected", "true");
-
-    await userEvent.click(tab("Alerts"));
     expect(tab("Alerts")).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("Alerts");
+    expect(screen.queryByRole("tab", { name: "Dashboard" })).toBeNull(); // the hero already shows it
+
+    await userEvent.click(tab("Security"));
+    expect(tab("Security")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel")).toHaveAccessibleName("Security");
 
     await userEvent.keyboard("{ArrowRight}");
-    expect(tab("Security")).toHaveFocus();
-    expect(tab("Security")).toHaveAttribute("aria-selected", "true");
-    await userEvent.keyboard("{ArrowRight}");
-    expect(tab("Dashboard")).toHaveAttribute("aria-selected", "true");
+    expect(tab("Alerts")).toHaveFocus();
+    expect(tab("Alerts")).toHaveAttribute("aria-selected", "true");
   });
 
   it("prerenders the landing page to HTML for crawlers", () => {

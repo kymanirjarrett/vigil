@@ -63,7 +63,8 @@ const SECURITY = [
 
 const RULE = `for i, run in enumerate(completed):
     # Leave-one-out: a run must not be part of its own baseline.
-    baseline = [r["execution_time"] for j, r in enumerate(completed) if j != i]
+    baseline = [r["execution_time"]
+                for j, r in enumerate(completed) if j != i]
     if len(baseline) < MIN_RUNS:
         break
     mean  = statistics.mean(baseline)
@@ -140,16 +141,6 @@ function FeatureVisual({ kind }) {
 
 const TABS = [
   {
-    id: "dashboard",
-    label: "Dashboard",
-    body: (
-      <>
-        <SummaryCards summary={PREVIEW_SUMMARY} />
-        <JobRows />
-      </>
-    ),
-  },
-  {
     id: "alerts",
     label: "Alerts",
     body: (
@@ -165,9 +156,9 @@ const TABS = [
           <span>Run took 5200s, 31.3σ above baseline average (775s)</span>
         </li>
         <li className="preview-alert">
-          <span className="landing-terminal-status ok">ALERT SENT</span>
+          <span className="landing-terminal-status ok">SCAN AND SEND</span>
           <strong>customer-data-pipeline</strong>
-          <span>1 anomaly sent to o***@example.com (simulated on demo data)</span>
+          <span>Alerts oncall@example.com with 1 anomaly. Simulated on demo data: nothing is emailed.</span>
         </li>
       </ul>
     ),
@@ -317,7 +308,7 @@ export default function LandingPage({ onLogin }) {
           <Grain />
           <div className="landing-hero-inner">
             <h1 className="landing-headline">
-              Catch pipeline problems<br />
+              Catch pipeline problems{" "}
               before your users do.
             </h1>
             <p className="landing-subhead">
@@ -378,7 +369,7 @@ export default function LandingPage({ onLogin }) {
         </section>
 
         <section className="landing-section" id="preview">
-          <h2 className="landing-section-title">What you see after you sign in</h2>
+          <h2 className="landing-section-title">What happens when something breaks</h2>
           <div data-reveal><PreviewTabs /></div>
         </section>
 
@@ -403,7 +394,7 @@ export default function LandingPage({ onLogin }) {
               a job with five runs could never be flagged, however slow the spike.
             </p>
           </div>
-          <pre className="landing-code" data-reveal><code>{RULE}</code></pre>
+          <pre className="landing-code" data-reveal tabIndex={0} role="region" aria-label="Anomaly rule source"><code>{RULE}</code></pre>
         </section>
 
         <section className="landing-section" id="source">

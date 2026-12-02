@@ -26,15 +26,16 @@ export default function TrendChart() {
   const [days, setDays] = useState(7);
   const [result, setResult] = useState(null); // { days, data } or { days, error }
 
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let cancelled = false;
     axios.get(`${API}/api/v1/glue/trends`, { params: { days } })
       .then(res => { if (!cancelled) setResult({ days, data: res.data }); })
       .catch(() => { if (!cancelled) setResult({ days, error: true }); });
     return () => { cancelled = true; };
-  }, [days]);
+  }, [days, attempt]);
 
-  const current = result?.days === days ? result : null;
+  const current = result?.days === days ? result : null; // null while loading or retrying
   const trends = current?.data;
 
   // One huge spike flattens every other line, so cap the axis near the 90th
@@ -65,7 +66,10 @@ export default function TrendChart() {
       </div>
       <div style={{ padding: "var(--space-4) var(--space-2) var(--space-2)" }}>
         {current?.error && (
-          <div className="state-msg" style={{ color: "var(--danger)" }}>Failed to load trends.</div>
+          <div className="state-msg state-error">
+            Couldn't load trends. The server may be waking up.
+            <button className="btn" onClick={() => { setResult(null); setAttempt(a => a + 1); }}>Try again</button>
+          </div>
         )}
         {!current && <ChartSkeleton label="Loading trends" height={240} />}
         {trends && (

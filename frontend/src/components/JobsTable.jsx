@@ -17,7 +17,7 @@ export default function JobsTable({ onSelectJob, selectedJob, health = {}, onLoa
       const res = await axios.get(`${API}/api/v1/glue/jobs`);
       return res.data.jobs;
     } catch {
-      throw new Error("Failed to load jobs. Is the backend running?");
+      throw new Error("Couldn't load jobs.");
     }
   };
 
@@ -30,7 +30,7 @@ export default function JobsTable({ onSelectJob, selectedJob, health = {}, onLoa
       setJobs(jobsData);
       onLoaded?.(jobsData);
     } catch {
-      setError("Failed to load jobs. Is the backend running?");
+      setError("Couldn't load jobs. The server may be waking up.");
     } finally {
       setLoading(false);
     }
@@ -47,7 +47,7 @@ export default function JobsTable({ onSelectJob, selectedJob, health = {}, onLoa
         const jobsData = await loadJobs();
         if (!cancelled) { setJobs(jobsData); onLoaded?.(jobsData); }
       } catch {
-        if (!cancelled) setError("Failed to load jobs. Is the backend running?");
+        if (!cancelled) setError("Couldn't load jobs. The server may be waking up.");
       } finally {
         clearTimeout(slowTimer);
         if (!cancelled) {
@@ -89,8 +89,9 @@ export default function JobsTable({ onSelectJob, selectedJob, health = {}, onLoa
           </>
         )}
         {error && (
-          <div className="state-msg" style={{ color: "var(--danger)" }}>
+          <div className="state-msg state-error">
             {error}
+            <button className="btn" onClick={fetchJobs}>Try again</button>
           </div>
         )}
         {!loading && !error && jobs.length === 0 && (
