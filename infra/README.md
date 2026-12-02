@@ -2,7 +2,7 @@
 
 CloudFormation template that provisions all AWS resources for the Vigil ETL monitoring platform.
 
-> **Status:** this stack is not deployed. The live app runs on seeded sample data (`DATA_SOURCE=seed`), and the template is kept as an infrastructure-as-code reference. The GitHub Actions deploy workflow was removed; deploy from the CLI below if you need the stack.
+> **Status:** reference only. The stack and its GitHub Actions deploy workflow were taken down so the demo needs no AWS account or credentials; the live app runs on sample data (`DATA_SOURCE=seed`). Deploy from the CLI below to run Vigil against a real pipeline.
 
 ## What the stack provisions
 
