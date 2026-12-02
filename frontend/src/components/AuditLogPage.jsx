@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { API } from "../api";
+import { TableSkeleton } from "./Skeleton";
 
 const PAGE_SIZE = 50;
 
@@ -92,7 +93,7 @@ export default function AuditLogPage() {
       </div>
 
       <div className="table-wrap">
-        {loading && <div className="state-msg">Loading audit log...</div>}
+        {loading && <TableSkeleton label="Loading audit log" rows={8} cols={5} />}
         {fetchError && <div className="state-msg" style={{ color: "var(--danger)" }}>{fetchError}</div>}
         {!loading && !fetchError && entries.length === 0 && (
           <div className="state-msg">No audit events recorded yet.</div>

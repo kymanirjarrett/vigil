@@ -22,13 +22,28 @@ describe("SummaryCards", () => {
     expect(screen.queryByText(/today/i)).toBeNull();
   });
 
-  it("names the job of the last alert", () => {
+  it("shows the last alert as a relative time, with the job and exact time below", () => {
+    const sentAt = new Date(Date.now() - 8 * 60 * 1000).toISOString();
     const withAlert = {
       ...summary,
-      totals: { ...summary.totals, last_alert: { job_name: "customer-data-pipeline", sent_at: "2026-01-01T12:00:00+00:00" } },
+      totals: { ...summary.totals, last_alert: { job_name: "customer-data-pipeline", sent_at: sentAt } },
     };
     render(<SummaryCards summary={withAlert} />);
-    expect(within(card("Last alert sent")).getByText("customer-data-pipeline")).toBeInTheDocument();
+    const lastAlert = within(card("Last alert sent"));
+    expect(lastAlert.getByText("8 minutes ago")).toBeInTheDocument();
+    expect(lastAlert.getByText(/^customer-data-pipeline · /)).toBeInTheDocument();
+  });
+
+  it("shows a skeleton of the cards while loading, announced to screen readers", () => {
+    render(<SummaryCards summary={null} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Loading summary");
+    expect(document.querySelectorAll(".summary-card .skeleton").length).toBe(8);
+  });
+
+  it("shows a skeleton of the cards while loading, announced to screen readers", () => {
+    render(<SummaryCards summary={null} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Loading summary");
+    expect(document.querySelectorAll(".summary-card .skeleton").length).toBe(8);
   });
 
   it("reports a failed load", () => {

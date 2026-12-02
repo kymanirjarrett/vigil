@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { API } from "../api";
+import { TableSkeleton } from "./Skeleton";
 
 function isLocked(user) {
   if (!user.locked_until) return false;
@@ -127,7 +128,7 @@ export default function AdminUsersPage({ currentUserId }) {
         )}
 
         <div className="table-wrap">
-          {loading && <div className="state-msg">Loading users...</div>}
+          {loading && <TableSkeleton label="Loading users" rows={5} cols={5} />}
           {!loading && !error && users?.length === 0 && <div className="state-msg">No users found.</div>}
           {!loading && users?.length > 0 && (
             <table>

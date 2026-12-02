@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { API } from "../api";
+import { TableSkeleton } from "./Skeleton";
 
 const ROLE_COLORS = {
   admin:   { bg: "rgba(var(--info-rgb), 0.12)",  color: "var(--info)" },
@@ -69,7 +70,7 @@ export default function PermissionsPage() {
         </div>
 
         <div className="table-wrap">
-          {loading && <div className="state-msg">Loading permissions...</div>}
+          {loading && <TableSkeleton label="Loading permissions" rows={6} cols={4} />}
           {!loading && data && (
             <table>
               <thead>

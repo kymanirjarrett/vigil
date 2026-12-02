@@ -1,8 +1,23 @@
+import { CardsSkeleton } from "./Skeleton";
+
+const RELATIVE = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+const STEPS = [["day", 86400], ["hour", 3600], ["minute", 60]];
+
+// "8 minutes ago" fits a card at any width; the exact time goes in the detail line.
+function timeAgo(iso, now = Date.now()) {
+  const seconds = Math.round((new Date(iso).getTime() - now) / 1000);
+  for (const [unit, size] of STEPS) {
+    if (Math.abs(seconds) >= size) return RELATIVE.format(Math.round(seconds / size), unit);
+  }
+  return "just now";
+}
+
 function lastAlertText(alert) {
   if (!alert) return { value: "None yet", detail: "No alerts sent" };
+  if (!alert.sent_at) return { value: "Unknown time", detail: alert.job_name };
   return {
-    value: alert.sent_at ? new Date(alert.sent_at).toLocaleString() : "Unknown time",
-    detail: alert.job_name,
+    value: timeAgo(alert.sent_at),
+    detail: `${alert.job_name} · ${new Date(alert.sent_at).toLocaleString()}`,
   };
 }
 
@@ -11,7 +26,7 @@ export default function SummaryCards({ summary, error }) {
   if (error) {
     return <div className="panel state-msg" style={{ color: "var(--danger)" }}>Failed to load the summary.</div>;
   }
-  if (!summary) return <div className="panel state-msg">Loading summary...</div>;
+  if (!summary) return <CardsSkeleton label="Loading summary" />;
 
   const { totals } = summary;
   const alert = lastAlertText(totals.last_alert);

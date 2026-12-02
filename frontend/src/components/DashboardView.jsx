@@ -90,8 +90,9 @@ export default function DashboardView() {
               </p>
             )}
           </div>
-          <JobRunsPanel jobName={selectedJob} onClose={closeJob} />
+          {/* The action comes before the evidence, so it's on screen when the job opens. */}
           <AlertsPanel jobName={selectedJob} user={user} />
+          <JobRunsPanel jobName={selectedJob} onClose={closeJob} />
         </section>
       )}
 

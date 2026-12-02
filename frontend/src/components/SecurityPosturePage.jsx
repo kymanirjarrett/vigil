@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { API } from "../api";
+import { ChartSkeleton, TableSkeleton } from "./Skeleton";
 import {
   LineChart, Line, BarChart, Bar,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend,
@@ -123,18 +124,18 @@ export default function SecurityPosturePage() {
         </div>
         <div style={{ padding: "var(--space-4) var(--space-2) var(--space-2)" }}>
           {loading ? (
-            <div className="state-msg">Loading...</div>
+            <ChartSkeleton label="Loading login activity" height={200} />
           ) : (
             <ResponsiveContainer width="100%" height={200}>
-              <LineChart data={data?.login_activity ?? []} style={CHART_STYLE}>
+              <LineChart data={data?.login_activity ?? []} style={CHART_STYLE} accessibilityLayer={false}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis
                   dataKey="hour"
-                  tick={{ fill: "var(--muted)", fontSize: 10 }}
+                  tick={{ fill: "var(--muted)", fontSize: 12 }}
                   tickLine={false}
                   interval={3}
                 />
-                <YAxis tick={{ fill: "var(--muted)", fontSize: 10 }} tickLine={false} axisLine={false} />
+                <YAxis tick={{ fill: "var(--muted)", fontSize: 12 }} tickLine={false} axisLine={false} />
                 <Tooltip contentStyle={TOOLTIP_STYLE} />
                 <Legend
                   wrapperStyle={{ fontSize: "0.7rem", paddingTop: "var(--space-2)" }}
@@ -164,7 +165,7 @@ export default function SecurityPosturePage() {
           </div>
           <div className="table-wrap">
             {loading ? (
-              <div className="state-msg">Loading...</div>
+              <TableSkeleton label="Loading top source IPs" rows={5} cols={2} />
             ) : !data?.top_ips?.length ? (
               <div className="state-msg">No failures recorded.</div>
             ) : (
@@ -204,17 +205,17 @@ export default function SecurityPosturePage() {
           </div>
           <div style={{ padding: "var(--space-4) var(--space-2) var(--space-2)" }}>
             {loading ? (
-              <div className="state-msg">Loading...</div>
+              <ChartSkeleton label="Loading users by role" height={160} />
             ) : (
               <ResponsiveContainer width="100%" height={160}>
-                <BarChart
+                <BarChart accessibilityLayer={false}
                   data={data?.users_by_role ?? []}
                   style={CHART_STYLE}
                   barSize={32}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
                   <XAxis dataKey="role" tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} />
-                  <YAxis allowDecimals={false} tick={{ fill: "var(--muted)", fontSize: 10 }} tickLine={false} axisLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fill: "var(--muted)", fontSize: 12 }} tickLine={false} axisLine={false} />
                   <Tooltip contentStyle={TOOLTIP_STYLE} />
                   <Bar dataKey="count" name="users" fill="var(--info)" radius={[3, 3, 0, 0]} />
                 </BarChart>
@@ -236,7 +237,7 @@ export default function SecurityPosturePage() {
         </div>
         <div className="table-wrap">
           {loading ? (
-            <div className="state-msg">Loading...</div>
+            <TableSkeleton label="Loading security events" rows={6} cols={4} />
           ) : !data?.security_events?.length ? (
             <div className="state-msg">No security events in the last 7 days.</div>
           ) : (

@@ -3,6 +3,7 @@ import axios from "axios";
 import { API } from "../api";
 import Tooltip from "./Tooltip";
 import Icon from "./Icon";
+import { TableSkeleton } from "./Skeleton";
 
 const TABS = { ANOMALIES: "anomalies", ALERTS: "alerts" };
 
@@ -12,7 +13,7 @@ const SEVERITY_STYLE = {
 };
 
 function deliveryStyle(alert) {
-  if (alert.simulated) return { background: "rgba(var(--slate-rgb), 0.2)", color: "var(--muted)" };
+  if (alert.simulated) return { background: "rgba(var(--slate-rgb), 0.12)", color: "var(--muted)" };
   if (alert.sendgrid_status === 202) return { background: "rgba(var(--accent-rgb), 0.1)", color: "var(--accent)" };
   return { background: "rgba(var(--danger-rgb), 0.12)", color: "var(--danger)" };
 }
@@ -134,7 +135,7 @@ export default function HistoryPanel() {
       </div>
 
       <div className="table-wrap" id="history-body" hidden={!open}>
-        {loading && <div className="state-msg">Loading history...</div>}
+        {loading && <TableSkeleton label="Loading history" rows={5} cols={5} />}
         {error && (
           <div className="state-msg" style={{ color: "var(--danger)" }}>
             {error}
