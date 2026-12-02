@@ -1,4 +1,6 @@
 """Two-factor sign-in: the password step, the code step, and what each token can do."""
+import time
+
 import pyotp
 import pytest
 from conftest import PASSWORD
@@ -35,6 +37,10 @@ def test_pre_2fa_token_is_not_an_access_token(client, totp_user, path):
     assert res.status_code == 401
 
 
+def next_code(secret):
+    return pyotp.TOTP(secret).at(time.time() + 30)
+
+
 def code_step(client, temp, code):
     return client.post("/api/v1/auth/totp/verify-login", json={"temp_token": temp, "code": code})
 
@@ -62,8 +68,9 @@ def test_backup_code_works_once(client, totp_user):
     login = client.post("/api/v1/auth/login", json={"email": totp_user.email, "password": PASSWORD})
     # Backup codes come from the 2FA-managed account: generate them with a full session.
     full = code_step(client, login.json()["temp_token"], pyotp.TOTP(totp_user.totp_secret).now()).json()
+    # Each time step is accepted once, so regenerate with the next step's code.
     codes = client.post("/api/v1/auth/totp/backup-codes",
-                        json={"code": pyotp.TOTP(totp_user.totp_secret).now()},
+                        json={"code": next_code(totp_user.totp_secret)},
                         headers={"Authorization": f"Bearer {full['access_token']}"}).json()["backup_codes"]
     assert code_step(client, password_step(client, totp_user)["temp_token"], codes[0]).status_code == 200
     assert code_step(client, password_step(client, totp_user)["temp_token"], codes[0]).status_code == 401
@@ -111,6 +118,34 @@ def test_analyst_can_turn_2fa_on_and_off(client, make_user, db):
     assert client.post("/api/v1/auth/totp/disable", json={"code": "000000"}, headers=headers).status_code == 400
     db.refresh(user)
     assert user.totp_enabled is True
-    assert client.post("/api/v1/auth/totp/disable", json={"code": pyotp.TOTP(secret).now()}, headers=headers).status_code == 200
+    assert client.post("/api/v1/auth/totp/disable", json={"code": next_code(secret)}, headers=headers).status_code == 200
     db.refresh(user)
     assert user.totp_enabled is False
+
+
+def test_a_code_cannot_be_replayed(client, totp_user):
+    code = pyotp.TOTP(totp_user.totp_secret).now()
+    assert code_step(client, password_step(client, totp_user)["temp_token"], code).status_code == 200
+    assert code_step(client, password_step(client, totp_user)["temp_token"], code).status_code == 401
+
+
+def test_secrets_are_encrypted_at_rest_when_a_key_is_set(client, make_user, db, monkeypatch):
+    from conftest import auth_header
+    from cryptography.fernet import Fernet
+    monkeypatch.setenv("TOTP_ENCRYPTION_KEY", Fernet.generate_key().decode())
+    user = make_user("analyst")
+    headers = auth_header(user)
+    secret = client.post("/api/v1/auth/totp/enroll", headers=headers).json()["secret"]
+    db.refresh(user)
+    assert user.totp_secret.startswith("fernet:") and secret not in user.totp_secret
+    assert client.post("/api/v1/auth/totp/confirm", json={"code": pyotp.TOTP(secret).now()},
+                       headers=headers).status_code == 200
+
+
+def test_plaintext_secrets_are_sealed_on_next_use(client, totp_user, db, monkeypatch):
+    from cryptography.fernet import Fernet
+    monkeypatch.setenv("TOTP_ENCRYPTION_KEY", Fernet.generate_key().decode())
+    secret = totp_user.totp_secret
+    code_step(client, password_step(client, totp_user)["temp_token"], pyotp.TOTP(secret).now())
+    db.refresh(totp_user)
+    assert totp_user.totp_secret.startswith("fernet:")
