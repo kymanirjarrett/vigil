@@ -45,8 +45,9 @@ function CredentialsStep({ onSuccess, onDemo }) {
       )}
 
       <div className="login-field">
-        <label className="login-label">Email</label>
+        <label className="login-label" htmlFor="login-email">Email</label>
         <input
+          id="login-email"
           className="login-input"
           type="email"
           autoComplete="email"
@@ -57,8 +58,9 @@ function CredentialsStep({ onSuccess, onDemo }) {
       </div>
 
       <div className="login-field">
-        <label className="login-label">Password</label>
+        <label className="login-label" htmlFor="login-password">Password</label>
         <input
+          id="login-password"
           className="login-input"
           type="password"
           autoComplete="current-password"
@@ -126,8 +128,9 @@ function TotpStep({ tempToken, onSuccess, onBack }) {
       </p>
 
       <div className="login-field">
-        <label className="login-label">Code</label>
+        <label className="login-label" htmlFor="totp-code">Code</label>
         <input
+          id="totp-code"
           className="login-input"
           type="text"
           inputMode="numeric"
