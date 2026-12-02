@@ -1,12 +1,14 @@
 import hashlib
+import logging
 import os
 import secrets
 import uuid as uuid_lib
 from datetime import UTC, datetime, timedelta
 
+import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
-from jose import JWTError, jwt
+from jwt import PyJWTError as JWTError
 from limits import parse
 from pydantic import BaseModel, Field
 from slowapi import Limiter
@@ -65,11 +67,25 @@ def lock_if_too_many_failures(db: Session, request: Request, user: User, now: da
         log_action(db, "user.locked", request, user=user, resource_type="user", resource_id=str(user.id))
 
 
+MIN_SECRET_BYTES = 32  # HS256 needs a key at least as long as its hash (RFC 7518 3.2)
+
+
 def _secret_key() -> str:
     key = os.getenv("VIGIL_JWT_SECRET")
     if not key:
         raise RuntimeError("VIGIL_JWT_SECRET is not set in .env")
     return key
+
+
+def check_secret_strength() -> None:
+    """Warn at startup if the signing key is short enough to brute-force offline.
+    shortcut: warns instead of refusing to boot, so an existing short production
+    secret can't take the API down on deploy; make it fatal once the secret is rotated."""
+    key = os.getenv("VIGIL_JWT_SECRET", "")
+    if 0 < len(key.encode()) < MIN_SECRET_BYTES:
+        logging.getLogger("vigil").error(
+            "VIGIL_JWT_SECRET is %d bytes; use at least %d (openssl rand -hex 32)",
+            len(key.encode()), MIN_SECRET_BYTES)
 
 
 def _normalize_email(email: str) -> str:
@@ -162,7 +178,8 @@ def get_current_user(
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:
-        payload    = jwt.decode(token, _secret_key(), algorithms=[ALGORITHM])
+        payload    = jwt.decode(token, _secret_key(), algorithms=[ALGORITHM],
+                                options={"require": ["exp", "sub"]})
         user_id_str: str = payload.get("sub")
         # The pre-2FA token is signed with the same key; it must never pass as an access token.
         if not user_id_str or payload.get("stage"):

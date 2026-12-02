@@ -22,3 +22,14 @@ def test_true_client_ip_is_used_when_present():
 
 def test_falls_back_to_socket_address():
     assert client_ip(request({})) == "10.0.0.5"
+
+
+def test_short_jwt_secret_is_reported(monkeypatch, caplog):
+    import logging
+
+    from routers.auth import check_secret_strength
+    # Alembic's fileConfig (run by the test migrations) disables existing loggers.
+    monkeypatch.setattr(logging.getLogger("vigil"), "disabled", False)
+    monkeypatch.setenv("VIGIL_JWT_SECRET", "short")
+    check_secret_strength()
+    assert "VIGIL_JWT_SECRET is 5 bytes" in caplog.text

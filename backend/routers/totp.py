@@ -2,9 +2,10 @@ import hashlib
 import secrets
 from datetime import UTC, datetime
 
+import jwt
 import pyotp
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from jose import JWTError, jwt
+from jwt import PyJWTError as JWTError
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 

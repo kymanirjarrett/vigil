@@ -25,7 +25,12 @@ from routers import (
     security,
     totp,
 )
-from routers.auth import default_rate_limit, get_current_user, limiter
+from routers.auth import (
+    check_secret_strength,
+    default_rate_limit,
+    get_current_user,
+    limiter,
+)
 
 # Schema is owned by Alembic and applied by start.sh before the server boots.
 # Do not call Base.metadata.create_all() here: it creates tables without RLS,
@@ -33,6 +38,7 @@ from routers.auth import default_rate_limit, get_current_user, limiter
 
 configure_logging()
 log = logging.getLogger("vigil")
+check_secret_strength()
 
 app = FastAPI(
     title="Vigil API",
