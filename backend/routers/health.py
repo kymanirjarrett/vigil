@@ -27,7 +27,7 @@ def _check_database() -> dict:
 
 @router.get("/health")
 def health_check():
-    return {"status": "ok", "service": "Vigil API", "version": "1.1.0",
+    return {"status": "ok", "service": "Vigil API", "version": "1.0.0",
             "data_source": settings.DATA_SOURCE}
 
 

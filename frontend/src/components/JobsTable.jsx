@@ -4,6 +4,7 @@ import { API } from "../api";
 import Sparkline from "./Sparkline";
 import Icon from "./Icon";
 import Tooltip from "./Tooltip";
+import { TableSkeleton } from "./Skeleton";
 
 export default function JobsTable({ onSelectJob, selectedJob, health = {}, onLoaded }) {
   const [jobs, setJobs]         = useState([]);
@@ -80,11 +81,12 @@ export default function JobsTable({ onSelectJob, selectedJob, health = {}, onLoa
 
       <div className="table-wrap">
         {loading && (
-          <div className="state-msg">
-            {slowStart
-              ? "Waking up the server. The first load can take up to 30 seconds."
-              : "Loading jobs..."}
-          </div>
+          <>
+            <TableSkeleton label="Loading jobs" rows={4} cols={4} />
+            {slowStart && (
+              <p className="state-msg">Waking up the server. The first load can take up to 30 seconds.</p>
+            )}
+          </>
         )}
         {error && (
           <div className="state-msg" style={{ color: "var(--danger)" }}>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { API } from "../api";
+import { TableSkeleton } from "./Skeleton";
 
 export default function SessionsPage() {
   const [sessions, setSessions] = useState(null);
@@ -52,7 +53,7 @@ export default function SessionsPage() {
         </div>
 
         <div className="table-wrap">
-          {loading && <div className="state-msg">Loading sessions...</div>}
+          {loading && <TableSkeleton label="Loading sessions" rows={3} cols={4} />}
           {error   && <div className="state-msg" style={{ color: "var(--danger)" }}>{error}</div>}
           {!loading && !error && sessions?.length === 0 && (
             <div className="state-msg">No active sessions.</div>

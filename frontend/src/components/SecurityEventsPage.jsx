@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { API } from "../api";
+import { TableSkeleton } from "./Skeleton";
 
 const PAGE_SIZE = 50;
 
@@ -115,7 +116,7 @@ export default function SecurityEventsPage() {
         </div>
 
         <div className="table-wrap">
-          {loading && <div className="state-msg">Loading security events...</div>}
+          {loading && <TableSkeleton label="Loading security events" rows={8} cols={5} />}
           {fetchError && <div className="state-msg" style={{ color: "var(--danger)" }}>{fetchError}</div>}
           {!loading && !fetchError && events.length === 0 && (
             <div className="state-msg">No auth events recorded yet.</div>
