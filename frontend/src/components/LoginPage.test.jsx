@@ -36,4 +36,10 @@ describe("LoginPage", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(/too many demo sessions/i);
   });
+
+  it("labels every field for screen readers", () => {
+    renderPage();
+    expect(screen.getByLabelText("Email")).toHaveAttribute("type", "email");
+    expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
+  });
 });
