@@ -81,7 +81,7 @@ class AnomalyEvent(Base):
     type        = Column(String, nullable=False)    # DURATION_SPIKE | CONSECUTIVE_FAILURES
     severity    = Column(String, nullable=False)    # warning | critical
     message     = Column(String, nullable=False)
-    detected_at = Column(DateTime(timezone=True), server_default=func.now())
+    detected_at = Column(DateTime(timezone=True), server_default=func.now(), index=True)
 
     __table_args__ = (
         UniqueConstraint("run_id", "type", name="uq_anomaly_run_type"),
@@ -95,7 +95,7 @@ class AlertLog(Base):
     recipient       = Column(String, nullable=False)
     job_name        = Column(String, nullable=False)
     anomaly_count   = Column(Integer, nullable=False)
-    sent_at         = Column(DateTime(timezone=True), server_default=func.now())
+    sent_at         = Column(DateTime(timezone=True), server_default=func.now(), index=True)
     sendgrid_status = Column(Integer, nullable=True)
     simulated       = Column(Boolean, nullable=False, default=False, server_default="false")
 
