@@ -37,12 +37,17 @@ function EnrollFlow({ onDone }) {
   const [backupCodes, setBackupCodes] = useState([]);
 
   useEffect(() => {
+    // Ignore a superseded call (StrictMode runs effects twice in development):
+    // each enroll replaces the server's pending secret, so show only the latest.
+    let cancelled = false;
     axios.post(`${API}/api/v1/auth/totp/enroll`)
       .then(res => {
+        if (cancelled) return;
         setSecret(res.data.secret);
-        QRCode.toDataURL(res.data.uri, { width: 200, margin: 2 }).then(setQrUrl);
+        QRCode.toDataURL(res.data.uri, { width: 200, margin: 2 }).then(url => { if (!cancelled) setQrUrl(url); });
       })
-      .catch(() => setError("Failed to start enrollment."));
+      .catch(() => { if (!cancelled) setError("Failed to start enrollment."); });
+    return () => { cancelled = true; };
   }, []);
 
   const handleConfirm = async (e) => {
@@ -257,6 +262,7 @@ export default function AccountPage({ user }) {
     if (isGuest) return; // the shared demo account has no 2FA settings
     axios.get(`${API}/api/v1/auth/totp/status`)
       .then(res => setTotpEnabled(res.data.enabled))
+      .catch(() => {}) // keep the last known state; the page still renders
       .finally(() => setLoading(false));
   }, [isGuest]);
 
