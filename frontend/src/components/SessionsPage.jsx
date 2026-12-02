@@ -36,7 +36,7 @@ export default function SessionsPage() {
     <div>
       <div style={{ display: "flex", gap: "var(--space-4)", marginBottom: "var(--space-6)" }}>
         <div className="panel" style={{ flex: 1, padding: "var(--space-4) var(--space-5)" }}>
-          <div style={{ fontSize: "0.62rem", color: "var(--muted)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "0.4rem" }}>
+          <div style={{ fontSize: "var(--fs-xs)", color: "var(--muted)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "0.4rem" }}>
             Active Sessions
           </div>
           <div style={{ fontSize: "1.75rem", fontWeight: 700, color: "var(--text)", fontFamily: "var(--font-mono)" }}>
@@ -103,7 +103,7 @@ export default function SessionsPage() {
           )}
         </div>
 
-        <div style={{ padding: "var(--space-3) var(--space-5)", borderTop: "1px solid var(--border)", fontSize: "0.67rem", color: "var(--muted)" }}>
+        <div style={{ padding: "var(--space-3) var(--space-5)", borderTop: "1px solid var(--border)", fontSize: "var(--fs-xs)", color: "var(--muted)" }}>
           Sessions expire after {import.meta.env.VITE_REFRESH_TOKEN_EXPIRE_DAYS ?? 7} days. Revoking a session signs out that device immediately.
         </div>
       </div>

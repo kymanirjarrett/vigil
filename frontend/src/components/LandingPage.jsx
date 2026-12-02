@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import TryDemoButton from "./TryDemoButton";
 import SummaryCards from "./SummaryCards";
@@ -102,8 +102,8 @@ function TrendLine() {
     <svg className="preview-trend" viewBox="0 0 640 120" role="img"
       aria-label="Seven-day duration trend: one job spikes yesterday, the other stays flat">
       <line x1="0" x2="640" y1="110" y2="110" stroke="var(--border2)" strokeWidth="1" />
-      <polyline points={pts(steady)} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" />
-      <polyline points={pts(spiky)} fill="none" stroke="var(--warn)" strokeWidth="2" strokeLinejoin="round" />
+      <polyline pathLength="1" points={pts(steady)} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" />
+      <polyline pathLength="1" points={pts(spiky)} fill="none" stroke="var(--warn)" strokeWidth="2" strokeLinejoin="round" />
       <circle cx={days[5]} cy={spiky[5]} r="5" fill="var(--danger)" />
     </svg>
   );
@@ -276,7 +276,29 @@ function Grain() {
   );
 }
 
+// Sections fade up once as they scroll into view. Content is visible by default:
+// only once this runs (JS on, IntersectionObserver available) does CSS hide
+// unrevealed blocks, so crawlers and no-JS visitors always see everything.
+function useScrollReveal() {
+  useEffect(() => {
+    if (!("IntersectionObserver" in window)) return;
+    const root = document.documentElement;
+    root.dataset.motion = "on";
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) {
+          e.target.dataset.revealed = "";
+          io.unobserve(e.target);
+        }
+      }
+    }, { rootMargin: "0px 0px -10% 0px" });
+    document.querySelectorAll(".landing [data-reveal]").forEach(el => io.observe(el));
+    return () => { io.disconnect(); delete root.dataset.motion; };
+  }, []);
+}
+
 export default function LandingPage({ onLogin }) {
+  useScrollReveal();
   return (
     <div className="landing">
       <nav className="landing-nav" aria-label="Main">
@@ -312,7 +334,6 @@ export default function LandingPage({ onLogin }) {
               </TryDemoButton>
               <Link to="/signup" className="landing-btn-ghost landing-btn-lg">Create an account</Link>
             </div>
-            <p className="landing-cta-hint">One click, read-only, runs on sample pipeline data.</p>
           </div>
 
           <div className="landing-hero-preview" aria-label="Dashboard preview" role="img">
@@ -332,8 +353,8 @@ export default function LandingPage({ onLogin }) {
         <section className="landing-section" id="features">
           <h2 className="landing-section-title">One place to see whether the pipeline is healthy</h2>
           <div className="landing-features-grid">
-            {FEATURES.map(f => (
-              <article key={f.key} className="landing-feature-card">
+            {FEATURES.map((f, i) => (
+              <article key={f.key} className="landing-feature-card" data-reveal style={{ "--i": i }}>
                 <h3 className="landing-feature-title">{f.key}</h3>
                 <p className="landing-feature-desc">{f.desc}</p>
                 <div className="landing-feature-visual"><FeatureVisual kind={f.visual} /></div>
@@ -345,8 +366,8 @@ export default function LandingPage({ onLogin }) {
         <section className="landing-section" id="catches">
           <h2 className="landing-section-title">Three jobs from the demo data, and what Vigil does with each</h2>
           <div className="landing-stories">
-            {STORIES.map(s => (
-              <article key={s.job} className="landing-story">
+            {STORIES.map((s, i) => (
+              <article key={s.job} className="landing-story" data-reveal style={{ "--i": i }}>
                 <p className={`landing-story-verdict health-${s.tone}`}>{s.verdict}</p>
                 <h3 className="landing-story-job">{s.job}</h3>
                 <p>{s.what}</p>
@@ -358,14 +379,14 @@ export default function LandingPage({ onLogin }) {
 
         <section className="landing-section" id="preview">
           <h2 className="landing-section-title">What you see after you sign in</h2>
-          <PreviewTabs />
+          <div data-reveal><PreviewTabs /></div>
         </section>
 
         <section className="landing-section" id="security">
           <h2 className="landing-section-title">Built like the data matters</h2>
           <ul className="landing-security-list">
-            {SECURITY.map(s => (
-              <li key={s.name}>
+            {SECURITY.map((s, i) => (
+              <li key={s.name} data-reveal style={{ "--i": i }}>
                 <h3>{s.name}</h3>
                 <p>{s.desc}</p>
               </li>
@@ -382,7 +403,7 @@ export default function LandingPage({ onLogin }) {
               a job with five runs could never be flagged, however slow the spike.
             </p>
           </div>
-          <pre className="landing-code"><code>{RULE}</code></pre>
+          <pre className="landing-code" data-reveal><code>{RULE}</code></pre>
         </section>
 
         <section className="landing-section" id="source">
@@ -422,7 +443,6 @@ export default function LandingPage({ onLogin }) {
           <Link to="/login">Log in</Link>
           <Link to="/signup">Sign up</Link>
         </div>
-        <p className="landing-footer-copy">Vigil. Built by Kymani Jarrett.</p>
       </footer>
     </div>
   );

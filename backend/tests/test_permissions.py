@@ -9,9 +9,9 @@ from permissions import has_permission
 ALERT = {"job_name": "customer-data-pipeline", "recipient_email": "oncall@example.com"}
 SOMEONE = str(uuid.uuid4())
 
-# Every route that changes state, other than login/signup/refresh/logout.
+# Every route that changes state, other than login/signup/refresh/logout, and
+# the simulated alert, which the guest may send on sample data (test_guest_alerts.py).
 WRITE_ROUTES = [
-    ("post",   "/api/v1/alerts/trigger",                           ALERT),
     ("post",   f"/api/v1/admin/users/{SOMEONE}/unlock",             None),
     ("delete", f"/api/v1/admin/users/{SOMEONE}/sessions",           None),
     ("patch",  f"/api/v1/admin/users/{SOMEONE}",                    {"role": "admin"}),

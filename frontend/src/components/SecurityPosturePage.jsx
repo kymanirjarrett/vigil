@@ -18,7 +18,7 @@ function MetricCard({ label, value, color, sub }) {
   return (
     <div className="panel" style={{ flex: 1, padding: "var(--space-4) var(--space-5)", minWidth: 140 }}>
       <div style={{
-        fontSize: "0.62rem", color: "var(--muted)",
+        fontSize: "var(--fs-xs)", color: "var(--muted)",
         letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "0.4rem",
       }}>
         {label}
@@ -31,7 +31,7 @@ function MetricCard({ label, value, color, sub }) {
         {value ?? "—"}
       </div>
       {sub && (
-        <div style={{ fontSize: "0.62rem", color: "var(--muted)", marginTop: "0.35rem" }}>
+        <div style={{ fontSize: "var(--fs-xs)", color: "var(--muted)", marginTop: "0.35rem" }}>
           {sub}
         </div>
       )}

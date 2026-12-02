@@ -9,19 +9,19 @@ function isLocked(user) {
 
 function StatusBadge({ user }) {
   if (!user.is_active) {
-    return <span style={{ fontSize: "0.62rem", padding: "2px 8px", borderRadius: "3px", background: "rgba(var(--slate-rgb), 0.2)", color: "var(--muted)", fontWeight: 600 }}>INACTIVE</span>;
+    return <span style={{ fontSize: "var(--fs-xs)", padding: "2px 8px", borderRadius: "3px", background: "rgba(var(--slate-rgb), 0.2)", color: "var(--muted)", fontWeight: 600 }}>INACTIVE</span>;
   }
   if (isLocked(user)) {
-    return <span style={{ fontSize: "0.62rem", padding: "2px 8px", borderRadius: "3px", background: "rgba(var(--danger-rgb), 0.12)", color: "var(--danger)", fontWeight: 600 }}>LOCKED</span>;
+    return <span style={{ fontSize: "var(--fs-xs)", padding: "2px 8px", borderRadius: "3px", background: "rgba(var(--danger-rgb), 0.12)", color: "var(--danger)", fontWeight: 600 }}>LOCKED</span>;
   }
-  return <span style={{ fontSize: "0.62rem", padding: "2px 8px", borderRadius: "3px", background: "rgba(var(--accent-rgb), 0.1)", color: "var(--accent)", fontWeight: 600 }}>ACTIVE</span>;
+  return <span style={{ fontSize: "var(--fs-xs)", padding: "2px 8px", borderRadius: "3px", background: "rgba(var(--accent-rgb), 0.1)", color: "var(--accent)", fontWeight: 600 }}>ACTIVE</span>;
 }
 
 function RoleBadge({ role }) {
   const isAdmin = role === "admin";
   return (
     <span style={{
-      fontSize: "0.62rem", padding: "2px 8px", borderRadius: "3px", fontWeight: 600,
+      fontSize: "var(--fs-xs)", padding: "2px 8px", borderRadius: "3px", fontWeight: 600,
       background: isAdmin ? "rgba(var(--info-rgb), 0.12)" : "rgba(var(--slate-rgb), 0.15)",
       color: isAdmin ? "var(--info)" : "var(--muted)",
     }}>
@@ -110,7 +110,7 @@ export default function AdminUsersPage({ currentUserId }) {
           { label: "Inactive",        value: loading ? "—" : inactiveCount, color: inactiveCount > 0 ? "var(--muted)" : "var(--muted)" },
         ].map(c => (
           <div key={c.label} className="panel" style={{ flex: 1, padding: "var(--space-4) var(--space-5)", minWidth: 140 }}>
-            <div style={{ fontSize: "0.62rem", color: "var(--muted)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "0.4rem" }}>{c.label}</div>
+            <div style={{ fontSize: "var(--fs-xs)", color: "var(--muted)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "0.4rem" }}>{c.label}</div>
             <div style={{ fontSize: "1.75rem", fontWeight: 700, color: c.color, fontFamily: "var(--font-mono)" }}>{c.value}</div>
           </div>
         ))}

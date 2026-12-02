@@ -1,31 +1,20 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import axios from "axios";
 import { API } from "../api";
+import Icon from "./Icon";
+import Tooltip from "./Tooltip";
 
-const ICONS = {
-  DURATION_SPIKE: "⚡",
-  CONSECUTIVE_FAILURES: "🔴",
-};
-
-const SEVERITY_STYLE = {
-  critical: {
-    border: "1px solid rgba(var(--danger-rgb), 0.3)",
-    background: "rgba(var(--danger-rgb), 0.07)",
-    color: "var(--danger)",
-    tag: { background: "rgba(var(--danger-rgb), 0.15)", color: "var(--danger)" },
-  },
-  warning: {
-    border: "1px solid rgba(var(--warn-rgb), 0.3)",
-    background: "rgba(var(--warn-rgb), 0.07)",
-    color: "var(--warn)",
-    tag: { background: "rgba(var(--warn-rgb), 0.15)", color: "var(--warn)" },
-  },
+const TYPE_LABEL = {
+  DURATION_SPIKE: "Duration spike",
+  CONSECUTIVE_FAILURES: "Consecutive failures",
 };
 
 export default function AnomalyBanner() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [dismissed, setDismissed] = useState([]);
+  const [error, setError] = useState(false);
 
   const loadAnomalies = async () => {
     try {
@@ -39,10 +28,11 @@ export default function AnomalyBanner() {
 
   const fetchAnomalies = async () => {
     setLoading(true);
-
+    setError(false);
     try {
-      const summary = await loadAnomalies();
-      setData(summary);
+      setData(await loadAnomalies());
+    } catch {
+      setError(true);
     } finally {
       setLoading(false);
     }
@@ -57,6 +47,8 @@ export default function AnomalyBanner() {
         if (!cancelled) {
           setData(summary);
         }
+      } catch {
+        if (!cancelled) setError(true);
       } finally {
         if (!cancelled) {
           setLoading(false);
@@ -71,136 +63,57 @@ export default function AnomalyBanner() {
     };
   }, []);
 
+  if (error) {
+    return (
+      <p className="anomaly-error" role="status">
+        Could not check for anomalies.{" "}
+        <button className="btn" onClick={fetchAnomalies}>Try again</button>
+      </p>
+    );
+  }
   if (loading || !data) return null;
 
   const visible = data.anomalies.filter((a) => !dismissed.includes(a.run_id));
   if (visible.length === 0) return null;
 
   return (
-    <div style={{ marginBottom: "var(--space-6)" }}>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          marginBottom: "0.6rem",
-        }}
-      >
-        <span
-          style={{
-            fontSize: "var(--fs-2xs)",
-            letterSpacing: "0.1em",
-            textTransform: "uppercase",
-            color: "var(--muted)",
-          }}
-        >
-          ⚠ Anomalies Detected — {visible.length} alert
-          {visible.length !== 1 ? "s" : ""}
-        </span>
-        <button
-          className="btn"
-          onClick={fetchAnomalies}
-          style={{ fontSize: "var(--fs-2xs)", padding: "3px 10px" }}
-        >
-          ↻ Re-scan
+    <section className="anomalies" aria-labelledby="anomalies-title">
+      <div className="anomalies-header">
+        <h2 id="anomalies-title" className="anomalies-title">
+          {visible.length} {visible.length === 1 ? "anomaly needs" : "anomalies need"} attention
+        </h2>
+        <button className="btn" onClick={fetchAnomalies}>
+          <Icon name="refresh" size={14} /> Re-scan
         </button>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
-        {visible.map((a) => {
-          const style = SEVERITY_STYLE[a.severity] ?? SEVERITY_STYLE.warning;
-          return (
-            <div
-              key={a.run_id}
-              style={{
-                display: "flex",
-                alignItems: "flex-start",
-                justifyContent: "space-between",
-                gap: "var(--space-4)",
-                border: style.border,
-                background: style.background,
-                borderRadius: "5px",
-                padding: "var(--space-3) var(--space-4)",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  gap: "var(--space-3)",
-                  alignItems: "flex-start",
-                }}
-              >
-                <span style={{ fontSize: "var(--fs-xl)", lineHeight: 1.4 }}>
-                  {ICONS[a.type] ?? "⚠"}
-                </span>
-                <div>
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: "var(--space-2)",
-                      alignItems: "center",
-                      marginBottom: "3px",
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: "var(--fs-2xs)",
-                        padding: "1px 7px",
-                        borderRadius: "3px",
-                        fontWeight: 500,
-                        ...style.tag,
-                      }}
-                    >
-                      {a.type.replace("_", " ")}
-                    </span>
-                    {a.job_name && (
-                      <span
-                        style={{ fontSize: "var(--fs-xs)", color: "var(--muted)" }}
-                      >
-                        {a.job_name}
-                      </span>
-                    )}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: "0.8rem",
-                      color: "var(--text)",
-                      lineHeight: 1.5,
-                    }}
-                  >
-                    {a.message}
-                  </div>
-                  {a.started_on && (
-                    <div
-                      style={{
-                        fontSize: "var(--fs-xs)",
-                        color: "var(--muted)",
-                        marginTop: "2px",
-                      }}
-                    >
-                      {new Date(a.started_on).toLocaleString()}
-                    </div>
-                  )}
-                </div>
-              </div>
-              <button
-                onClick={() => setDismissed((d) => [...d, a.run_id])}
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: "var(--muted)",
-                  cursor: "pointer",
-                  fontSize: "0.9rem",
-                  padding: "0 4px",
-                  flexShrink: 0,
-                }}
-              >
-                ✕
-              </button>
+      <ul className="anomalies-list">
+        {visible.map((a) => (
+          <li key={a.run_id} className={`anomaly anomaly-${a.severity === "critical" ? "critical" : "warning"}`}>
+            <div className="anomaly-body">
+              <p className="anomaly-meta">
+                <span className="anomaly-tag">{TYPE_LABEL[a.type] ?? a.type}</span>
+                {a.job_name && (
+                  <Link className="anomaly-job" to={`?job=${encodeURIComponent(a.job_name)}`}>{a.job_name}</Link>
+                )}
+              </p>
+              <p className="anomaly-message">{a.message}</p>
+              {a.started_on && (
+                <p className="anomaly-time">{new Date(a.started_on).toLocaleString()}</p>
+              )}
             </div>
-          );
-        })}
-      </div>
-    </div>
+            <Tooltip label="Dismiss until the next scan" placement="bottom">
+              <button
+                className="btn btn-icon btn-quiet"
+                onClick={() => setDismissed((d) => [...d, a.run_id])}
+                aria-label={`Dismiss ${TYPE_LABEL[a.type] ?? a.type} on ${a.job_name}`}
+              >
+                <Icon name="close" size={16} />
+              </button>
+            </Tooltip>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

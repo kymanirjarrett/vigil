@@ -1,18 +1,31 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { NavLink, Outlet, Link } from "react-router-dom";
 import axios from "axios";
 import { API } from "../api";
 import Tooltip from "./Tooltip";
+import Icon from "./Icon";
+import CommandPalette from "./CommandPalette";
+import { SHORTCUT_LABEL } from "../shortcuts";
+import { LogoMark } from "./LandingPage";
 
-const NAV_ITEMS = [
-  { to: "/app/dashboard",   label: "Dashboard",        icon: "◈", roles: ["admin", "analyst", "guest"] },
-  { to: "/app/sessions",    label: "Sessions",         icon: "⊞", roles: ["admin", "analyst"] },
-  { to: "/app/admin/users",        label: "User Management",  icon: "⊛", roles: ["admin"] },
-  { to: "/app/admin/permissions",  label: "Permissions",      icon: "⊟", roles: ["admin"] },
-  { to: "/app/posture",     label: "Security Posture", icon: "◉", roles: ["admin", "guest"] },
-  { to: "/app/threats",     label: "Threat Detection", icon: "⚠", roles: ["admin", "guest"] },
-  { to: "/app/security",    label: "Security Events",  icon: "⊙", roles: ["admin", "guest"] },
-  { to: "/app/audit",       label: "Audit Log",        icon: "⊕", roles: ["admin", "guest"] },
+// Grouped by what the user is doing. Roles mirror the route guards in App.jsx.
+const NAV_GROUPS = [
+  { label: "Pipelines", items: [
+    { to: "/app/dashboard", label: "Dashboard", icon: "dashboard", roles: ["admin", "analyst", "guest"] },
+  ] },
+  { label: "Security", items: [
+    { to: "/app/posture",  label: "Security posture", icon: "shield",   roles: ["admin", "guest"] },
+    { to: "/app/threats",  label: "Threat detection", icon: "alert",    roles: ["admin", "guest"] },
+    { to: "/app/security", label: "Security events",  icon: "activity", roles: ["admin", "guest"] },
+    { to: "/app/audit",    label: "Audit log",        icon: "list",     roles: ["admin", "guest"] },
+  ] },
+  { label: "Admin", items: [
+    { to: "/app/admin/users",       label: "Users",       icon: "users", roles: ["admin"] },
+    { to: "/app/admin/permissions", label: "Permissions", icon: "key",   roles: ["admin"] },
+  ] },
+  { label: "Account", items: [
+    { to: "/app/sessions", label: "Sessions", icon: "devices", roles: ["admin", "analyst"] },
+  ] },
 ];
 
 // Matches the CSS breakpoint where the sidebar narrows to an icon strip.
@@ -27,6 +40,20 @@ const isNarrow = () => window.matchMedia?.(NARROW).matches ?? false;
 export default function AppShell({ user, onLogout }) {
   const [collapsed, setCollapsed]   = useState(false);
   const [dataSource, setDataSource] = useState(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const closePalette = useCallback(() => setPaletteOpen(false), []);
+
+  // Cmd/Ctrl K opens quick actions from anywhere in the app.
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen(true);
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -42,7 +69,10 @@ export default function AppShell({ user, onLogout }) {
   const labelClass = `sidebar-link-label${iconOnly ? " visually-hidden" : ""}`;
   const collapseLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
 
-  const visibleNav = NAV_ITEMS.filter(n => n.roles.includes(user?.role));
+  const groups = NAV_GROUPS
+    .map(g => ({ ...g, items: g.items.filter(n => n.roles.includes(user?.role)) }))
+    .filter(g => g.items.length);
+  const pages = groups.flatMap(g => g.items);
 
   return (
     <div className={`shell${collapsed ? " shell-collapsed" : ""}`}>
@@ -50,7 +80,7 @@ export default function AppShell({ user, onLogout }) {
         {/* Logo + collapse */}
         <div className="sidebar-logo-row">
           <div className="logo">
-            <span className="logo-icon">◈</span>
+            <LogoMark />
             {!collapsed && <span className="logo-text">VIGIL</span>}
           </div>
           <Tooltip label={collapseLabel}>
@@ -59,24 +89,44 @@ export default function AppShell({ user, onLogout }) {
               onClick={() => setCollapsed(c => !c)}
               aria-label={collapseLabel}
             >
-              <span aria-hidden="true">{collapsed ? "›" : "‹"}</span>
+              <Icon name={collapsed ? "chevronRight" : "chevronLeft"} size={16} />
             </button>
           </Tooltip>
         </div>
 
-        {/* Nav links */}
-        <nav className="sidebar-nav">
-          {visibleNav.map(item => (
-            <Tooltip key={item.to} label={item.label} disabled={!iconOnly}>
-              <NavLink
-                to={item.to}
-                className={({ isActive }) => `sidebar-link${isActive ? " active" : ""}`}
-              >
-                <span className="sidebar-link-icon" aria-hidden="true">{item.icon}</span>
-                <span className={labelClass}>{item.label}</span>
-              </NavLink>
-            </Tooltip>
-          ))}
+        <Tooltip label={`Search (${SHORTCUT_LABEL})`} disabled={!iconOnly}>
+          <button
+            type="button"
+            className="sidebar-search"
+            onClick={() => setPaletteOpen(true)}
+            aria-keyshortcuts="Meta+K Control+K"
+          >
+            <Icon name="search" size={16} />
+            <span className={labelClass}>Search</span>
+            {!iconOnly && <kbd aria-hidden="true">{SHORTCUT_LABEL}</kbd>}
+          </button>
+        </Tooltip>
+
+        <nav className="sidebar-nav" aria-label="Main">
+          {groups.map(group => {
+            const id = `nav-${group.label.toLowerCase()}`;
+            return (
+              <div key={group.label} role="group" aria-labelledby={id} className="sidebar-group">
+                <p id={id} className={`sidebar-group-label${iconOnly ? " visually-hidden" : ""}`}>{group.label}</p>
+                {group.items.map(item => (
+                  <Tooltip key={item.to} label={item.label} disabled={!iconOnly}>
+                    <NavLink
+                      to={item.to}
+                      className={({ isActive }) => `sidebar-link${isActive ? " active" : ""}`}
+                    >
+                      <Icon name={item.icon} size={18} className="sidebar-link-icon" />
+                      <span className={labelClass}>{item.label}</span>
+                    </NavLink>
+                  </Tooltip>
+                ))}
+              </div>
+            );
+          })}
         </nav>
 
         {/* Footer: data source label, user info, sign out */}
@@ -101,7 +151,7 @@ export default function AppShell({ user, onLogout }) {
 
           <Tooltip label="Sign out" disabled={!iconOnly}>
             <button className="sidebar-signout" onClick={onLogout}>
-              <span className="sidebar-link-icon" aria-hidden="true">⊗</span>
+              <Icon name="logout" size={18} className="sidebar-link-icon" />
               <span className={labelClass}>Sign out</span>
             </button>
           </Tooltip>
@@ -111,6 +161,8 @@ export default function AppShell({ user, onLogout }) {
       <main className="shell-main">
         <Outlet context={{ user }} />
       </main>
+
+      <CommandPalette open={paletteOpen} onClose={closePalette} pages={pages} onLogout={onLogout} />
     </div>
   );
 }
