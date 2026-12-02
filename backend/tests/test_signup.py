@@ -45,3 +45,9 @@ def test_guest_password_login_always_fails(client, guest_headers):
     for password in ["!", "anything-long"]:
         res = client.post("/api/v1/auth/login", json={"email": GUEST_EMAIL, "password": password})
         assert res.status_code == 401
+
+
+def test_me_returns_only_declared_fields(client):
+    token = signup(client).json()["access_token"]
+    me = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"}).json()
+    assert set(me) == {"id", "email", "role", "created_at", "last_login_at"}

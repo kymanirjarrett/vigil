@@ -18,6 +18,7 @@ from database import get_db
 from models import BackupCode, User
 from routers.auth import (
     ALGORITHM,
+    SessionOut,
     _record_auth_event,
     _secret_key,
     get_current_user,
@@ -245,7 +246,7 @@ def regenerate_backup_codes(
     return {"backup_codes": backup_codes}
 
 
-@router.post("/totp/verify-login")
+@router.post("/totp/verify-login", response_model=SessionOut)
 @limiter.limit("5/minute")
 def totp_verify_login(
     body: VerifyLoginBody,

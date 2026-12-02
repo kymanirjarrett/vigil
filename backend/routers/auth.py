@@ -227,6 +227,34 @@ class SignupRequest(BaseModel):
     password: str = Field(max_length=1024)
 
 
+# ── Responses ─────────────────────────────────────────────────────────────────
+# Declared so the OpenAPI schema documents them, and so a field added to a
+# returned dict by mistake (a hash, a secret) is dropped instead of sent.
+
+class UserOut(BaseModel):
+    id: str
+    email: str
+    role: str
+
+
+class MeOut(UserOut):
+    created_at: str | None
+    last_login_at: str | None
+
+
+class SessionOut(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: str
+    user: UserOut
+
+
+class RefreshOut(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: str
+
+
 class LogoutRequest(BaseModel):
     refresh_token: str | None = None
 
@@ -237,7 +265,7 @@ class RefreshRequest(BaseModel):
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
 
-@router.post("/signup", status_code=201)
+@router.post("/signup", status_code=201, response_model=SessionOut)
 @limiter.limit("5/minute")
 def signup(req: SignupRequest, request: Request, db: Session = Depends(get_db)):
     if len(req.password) < 8:
@@ -322,7 +350,7 @@ def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
     return issue_session(db, user, request)
 
 
-@router.post("/guest")
+@router.post("/guest", response_model=SessionOut)
 @limiter.limit("10/minute")
 def guest_login(request: Request, db: Session = Depends(get_db)):
     """One-click demo access: normal tokens for the shared read-only guest."""
@@ -338,7 +366,7 @@ def guest_login(request: Request, db: Session = Depends(get_db)):
     return issue_session(db, user, request)
 
 
-@router.post("/refresh")
+@router.post("/refresh", response_model=RefreshOut)
 @limiter.limit("30/minute")
 def refresh_token(req: RefreshRequest, request: Request, db: Session = Depends(get_db)):
     token_hash = _hash_token(req.refresh_token)
@@ -478,7 +506,7 @@ def revoke_session(
     return {"message": "Session revoked"}
 
 
-@router.get("/me")
+@router.get("/me", response_model=MeOut)
 def me(current_user: User = Depends(get_current_user)):
     return {
         **_user_dict(current_user),
