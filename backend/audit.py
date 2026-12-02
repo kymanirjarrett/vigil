@@ -14,8 +14,12 @@ def log_action(
     resource_type: str = None,
     resource_id: str = None,
     metadata: dict = None,
+    commit: bool = True,
 ) -> None:
-    """Append an immutable audit record. Never update or delete rows from audit_log."""
+    """Append an immutable audit record. Never update or delete rows from audit_log.
+
+    Pass commit=False to add the record to the caller's open transaction, so the
+    change and its audit row are committed together or not at all."""
     ip = client_ip(request)
     ua = request.headers.get("user-agent")
 
@@ -30,7 +34,8 @@ def log_action(
         user_agent=ua,
     )
     db.add(entry)
-    db.commit()
+    if commit:
+        db.commit()
 
 
 def client_ip(request: Request) -> str | None:
