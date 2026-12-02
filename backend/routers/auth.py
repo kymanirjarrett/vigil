@@ -7,8 +7,9 @@ from datetime import UTC, datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from slowapi import Limiter
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from audit import client_ip, log_action
@@ -175,14 +176,17 @@ def require_account_manage(
 
 # ── Request bodies ────────────────────────────────────────────────────────────
 
+EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+
+
 class LoginRequest(BaseModel):
-    email: str
-    password: str
+    email: str = Field(max_length=254)
+    password: str = Field(max_length=1024)
 
 
 class SignupRequest(BaseModel):
-    email: str
-    password: str
+    email: str = Field(max_length=254, pattern=EMAIL_PATTERN)
+    password: str = Field(max_length=1024)
 
 
 class LogoutRequest(BaseModel):
@@ -196,6 +200,7 @@ class RefreshRequest(BaseModel):
 # ── Endpoints ─────────────────────────────────────────────────────────────────
 
 @router.post("/signup", status_code=201)
+@limiter.limit("5/minute")
 def signup(req: SignupRequest, request: Request, db: Session = Depends(get_db)):
     if len(req.password) < 8:
         raise HTTPException(status_code=400, detail="Password must be at least 8 characters")
@@ -213,7 +218,11 @@ def signup(req: SignupRequest, request: Request, db: Session = Depends(get_db)):
         role          = "analyst",
     )
     db.add(user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:  # a concurrent signup took the email between the check and here
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Email already registered") from None
     db.refresh(user)
 
     _record_auth_event(db, request, "signup", email, user)
@@ -286,6 +295,7 @@ def guest_login(request: Request, db: Session = Depends(get_db)):
 
 
 @router.post("/refresh")
+@limiter.limit("30/minute")
 def refresh_token(req: RefreshRequest, request: Request, db: Session = Depends(get_db)):
     token_hash = _hash_token(req.refresh_token)
     record     = db.query(RefreshToken).filter(RefreshToken.token_hash == token_hash).first()
@@ -313,10 +323,21 @@ def refresh_token(req: RefreshRequest, request: Request, db: Session = Depends(g
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
 
-    # Rotate: revoke old, issue new in same family
-    record.is_revoked = True
-    record.revoked_at = now
+    # Rotate: claim the token atomically, so two concurrent refreshes with the same
+    # token can't both pass the is_revoked check above. The loser is treated as reuse.
+    claimed = db.query(RefreshToken).filter(
+        RefreshToken.id == record.id, ~RefreshToken.is_revoked,
+    ).update({"is_revoked": True, "revoked_at": now}, synchronize_session=False)
     db.commit()
+    if claimed == 0:
+        db.query(RefreshToken).filter(RefreshToken.family_id == record.family_id).update(
+            {"is_revoked": True, "revoked_at": now}
+        )
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token reuse detected — all sessions revoked for security",
+        )
 
     new_access      = create_access_token(user)
     new_refresh_raw, _ = _issue_refresh_token(db, user, request, family_id=record.family_id)
