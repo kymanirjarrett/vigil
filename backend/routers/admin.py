@@ -1,7 +1,7 @@
 import uuid as uuid_lib
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -139,11 +139,18 @@ def update_user(
 
 @router.get("/users")
 def list_users(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(200, ge=1, le=200),
     _: User = Depends(require_permission("users:manage")),
     db: Session = Depends(get_db),
 ):
-    users = db.query(User).order_by(User.created_at).all()
+    q = db.query(User).order_by(User.created_at)
+    total = q.count()
+    users = q.offset((page - 1) * page_size).limit(page_size).all()
     return {
+        "total":     total,
+        "page":      page,
+        "page_size": page_size,
         "users": [
             {
                 "id":           str(u.id),
