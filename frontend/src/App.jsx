@@ -1,20 +1,23 @@
-import { useState, useEffect } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import { Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { API } from "./api";
 import LandingPage from "./components/LandingPage";
-import LoginPage from "./components/LoginPage";
-import SignupPage from "./components/SignupPage";
-import AppShell from "./components/AppShell";
-import DashboardView from "./components/DashboardView";
-import AuditLogPage from "./components/AuditLogPage";
-import SecurityEventsPage from "./components/SecurityEventsPage";
-import ThreatDetectionPage from "./components/ThreatDetectionPage";
-import SecurityPosturePage from "./components/SecurityPosturePage";
-import SessionsPage from "./components/SessionsPage";
-import AdminUsersPage from "./components/AdminUsersPage";
-import PermissionsPage from "./components/PermissionsPage";
-import AccountPage from "./components/AccountPage";
+// The landing page ships in the main bundle (it is prerendered and hydrated).
+// Everything behind sign-in loads on first visit, so recharts and qrcode stay
+// out of the landing page's download.
+const LoginPage           = lazy(() => import("./components/LoginPage"));
+const SignupPage          = lazy(() => import("./components/SignupPage"));
+const AppShell            = lazy(() => import("./components/AppShell"));
+const DashboardView       = lazy(() => import("./components/DashboardView"));
+const AuditLogPage        = lazy(() => import("./components/AuditLogPage"));
+const SecurityEventsPage  = lazy(() => import("./components/SecurityEventsPage"));
+const ThreatDetectionPage = lazy(() => import("./components/ThreatDetectionPage"));
+const SecurityPosturePage = lazy(() => import("./components/SecurityPosturePage"));
+const SessionsPage        = lazy(() => import("./components/SessionsPage"));
+const AdminUsersPage      = lazy(() => import("./components/AdminUsersPage"));
+const PermissionsPage     = lazy(() => import("./components/PermissionsPage"));
+const AccountPage         = lazy(() => import("./components/AccountPage"));
 import "./App.css";
 
 const _stored     = localStorage.getItem("vigil_token");
@@ -119,6 +122,10 @@ axios.interceptors.response.use(
   },
 );
 
+function RouteLoading() {
+  return <div className="route-loading" role="status"><span className="visually-hidden">Loading</span></div>;
+}
+
 export default function App() {
   const [token, setToken] = useState(_stored);
   const [user, setUser]   = useState(_storedUser);
@@ -158,6 +165,7 @@ export default function App() {
   };
 
   return (
+    <Suspense fallback={<RouteLoading />}>
     <Routes>
       <Route
         path="/"
@@ -228,5 +236,6 @@ export default function App() {
         element={<Navigate to={token ? "/app/dashboard" : "/"} replace />}
       />
     </Routes>
+    </Suspense>
   );
 }

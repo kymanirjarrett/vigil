@@ -18,7 +18,7 @@ const TOOLTIP_STYLE = {
   fontSize: "var(--fs-xs)",
   fontFamily: "var(--font-mono)",
 };
-const TICK = { fill: "var(--muted)", fontSize: 10 };
+const TICK = { fill: "var(--muted)", fontSize: 12 };
 const activeStyle = { borderColor: "var(--accent)", color: "var(--accent)" };
 
 /** Daily average run duration per job, with anomaly and alert counts, from GET /api/v1/glue/trends. */
@@ -69,8 +69,9 @@ export default function TrendChart() {
         )}
         {!current && <ChartSkeleton label="Loading trends" height={240} />}
         {trends && (
+          <div role="img" aria-label={`Daily average run duration per job, last ${days} days${peakDay ? `; highest ${peak} seconds on ${peakDay.date}` : ""}`}>
           <ResponsiveContainer width="100%" height={240}>
-            <ComposedChart data={trends.series} style={CHART_STYLE}>
+            <ComposedChart data={trends.series} style={CHART_STYLE} accessibilityLayer={false}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
               <XAxis dataKey="date" tick={TICK} tickLine={false} tickFormatter={d => d.slice(5)} />
               <YAxis yAxisId="seconds" tick={TICK} tickLine={false} axisLine={false} unit="s"
@@ -80,7 +81,7 @@ export default function TrendChart() {
               <Tooltip contentStyle={TOOLTIP_STYLE} />
               <Legend wrapperStyle={{ fontSize: "var(--fs-sm)", paddingTop: "var(--space-2)" }} />
               <Bar yAxisId="count" dataKey="anomalies" name="Anomalies" fill="var(--danger)" barSize={6} />
-              <Bar yAxisId="count" dataKey="alerts" name="Alerts sent" fill="rgba(var(--slate-rgb), 0.8)" barSize={6} />
+              <Bar yAxisId="count" dataKey="alerts" name="Alerts sent" fill="var(--muted)" barSize={6} />
               {trends.jobs.map((job, i) => (
                 <Line
                   key={job}
@@ -96,6 +97,7 @@ export default function TrendChart() {
               ))}
             </ComposedChart>
           </ResponsiveContainer>
+          </div>
         )}
         {trends && peakDay && (
           <p className="chart-note">

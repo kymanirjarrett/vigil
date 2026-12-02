@@ -13,7 +13,7 @@ const SEVERITY_STYLE = {
 };
 
 function deliveryStyle(alert) {
-  if (alert.simulated) return { background: "rgba(var(--slate-rgb), 0.2)", color: "var(--muted)" };
+  if (alert.simulated) return { background: "rgba(var(--slate-rgb), 0.12)", color: "var(--muted)" };
   if (alert.sendgrid_status === 202) return { background: "rgba(var(--accent-rgb), 0.1)", color: "var(--accent)" };
   return { background: "rgba(var(--danger-rgb), 0.12)", color: "var(--danger)" };
 }

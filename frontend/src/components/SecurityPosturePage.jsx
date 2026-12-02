@@ -127,15 +127,15 @@ export default function SecurityPosturePage() {
             <ChartSkeleton label="Loading login activity" height={200} />
           ) : (
             <ResponsiveContainer width="100%" height={200}>
-              <LineChart data={data?.login_activity ?? []} style={CHART_STYLE}>
+              <LineChart data={data?.login_activity ?? []} style={CHART_STYLE} accessibilityLayer={false}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis
                   dataKey="hour"
-                  tick={{ fill: "var(--muted)", fontSize: 10 }}
+                  tick={{ fill: "var(--muted)", fontSize: 12 }}
                   tickLine={false}
                   interval={3}
                 />
-                <YAxis tick={{ fill: "var(--muted)", fontSize: 10 }} tickLine={false} axisLine={false} />
+                <YAxis tick={{ fill: "var(--muted)", fontSize: 12 }} tickLine={false} axisLine={false} />
                 <Tooltip contentStyle={TOOLTIP_STYLE} />
                 <Legend
                   wrapperStyle={{ fontSize: "0.7rem", paddingTop: "var(--space-2)" }}
@@ -208,14 +208,14 @@ export default function SecurityPosturePage() {
               <ChartSkeleton label="Loading users by role" height={160} />
             ) : (
               <ResponsiveContainer width="100%" height={160}>
-                <BarChart
+                <BarChart accessibilityLayer={false}
                   data={data?.users_by_role ?? []}
                   style={CHART_STYLE}
                   barSize={32}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
                   <XAxis dataKey="role" tick={{ fill: "var(--muted)", fontSize: 11 }} tickLine={false} />
-                  <YAxis allowDecimals={false} tick={{ fill: "var(--muted)", fontSize: 10 }} tickLine={false} axisLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fill: "var(--muted)", fontSize: 12 }} tickLine={false} axisLine={false} />
                   <Tooltip contentStyle={TOOLTIP_STYLE} />
                   <Bar dataKey="count" name="users" fill="var(--info)" radius={[3, 3, 0, 0]} />
                 </BarChart>
