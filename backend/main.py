@@ -10,6 +10,7 @@ from slowapi.errors import RateLimitExceeded
 import settings  # noqa: F401  (validates DATA_SOURCE at startup)
 from data_sources import DataSourceError, JobNotFoundError
 from logging_config import configure_logging
+from permissions import require_permission
 from routers import (
     admin,
     alerts,
@@ -72,8 +73,11 @@ app.include_router(totp.router,  prefix="/api/v1/auth", tags=["TOTP"])
 
 # Protected — all routes require a valid Bearer token
 _auth = [Depends(get_current_user)]
-app.include_router(glue.router,      prefix="/api/v1/glue",      tags=["Glue"],      dependencies=_auth)
-app.include_router(anomalies.router, prefix="/api/v1/anomalies", tags=["Anomalies"], dependencies=_auth)
+# The read permissions are real: revoking one on the Permissions page blocks the routes.
+app.include_router(glue.router,      prefix="/api/v1/glue",      tags=["Glue"],
+                   dependencies=[Depends(require_permission("jobs:read"))])
+app.include_router(anomalies.router, prefix="/api/v1/anomalies", tags=["Anomalies"],
+                   dependencies=[Depends(require_permission("anomalies:read"))])
 app.include_router(alerts.router,    prefix="/api/v1/alerts",    tags=["Alerts"],    dependencies=_auth)
 app.include_router(history.router,   prefix="/api/v1/history",   tags=["History"],   dependencies=_auth)
 app.include_router(audit.router,      prefix="/api/v1/audit",       tags=["Audit"],       dependencies=_auth)
