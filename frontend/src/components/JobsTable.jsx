@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { API } from "../api";
 import Sparkline from "./Sparkline";
+import Icon from "./Icon";
+import Tooltip from "./Tooltip";
 
-export default function JobsTable({ onSelectJob, selectedJob, health = {} }) {
+export default function JobsTable({ onSelectJob, selectedJob, health = {}, onLoaded }) {
   const [jobs, setJobs]         = useState([]);
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState(null);
@@ -25,6 +27,7 @@ export default function JobsTable({ onSelectJob, selectedJob, health = {} }) {
     try {
       const jobsData = await loadJobs();
       setJobs(jobsData);
+      onLoaded?.(jobsData);
     } catch {
       setError("Failed to load jobs. Is the backend running?");
     } finally {
@@ -41,7 +44,7 @@ export default function JobsTable({ onSelectJob, selectedJob, health = {} }) {
     const run = async () => {
       try {
         const jobsData = await loadJobs();
-        if (!cancelled) setJobs(jobsData);
+        if (!cancelled) { setJobs(jobsData); onLoaded?.(jobsData); }
       } catch {
         if (!cancelled) setError("Failed to load jobs. Is the backend running?");
       } finally {
@@ -59,22 +62,27 @@ export default function JobsTable({ onSelectJob, selectedJob, health = {} }) {
       cancelled = true;
       clearTimeout(slowTimer);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
-    <div className="panel">
+    <section className="panel" aria-labelledby="jobs-title">
       <div className="panel-header">
-        <span className="panel-title">Glue Jobs — {jobs.length} found</span>
-        <button className="btn" onClick={fetchJobs}>
-          ↻ Refresh
-        </button>
+        <h2 className="panel-title" id="jobs-title">
+          Jobs <span className="panel-count">{jobs.length}</span>
+        </h2>
+        <Tooltip label="Refresh jobs" placement="bottom">
+          <button className="btn btn-icon" onClick={fetchJobs} aria-label="Refresh jobs">
+            <Icon name="refresh" size={16} />
+          </button>
+        </Tooltip>
       </div>
 
       <div className="table-wrap">
         {loading && (
           <div className="state-msg">
             {slowStart
-              ? "Waking up the server — this can take up to 30s on first load..."
+              ? "Waking up the server. The first load can take up to 30 seconds."
               : "Loading jobs..."}
           </div>
         )}
@@ -84,62 +92,60 @@ export default function JobsTable({ onSelectJob, selectedJob, health = {} }) {
           </div>
         )}
         {!loading && !error && jobs.length === 0 && (
-          <div className="state-msg">No Glue jobs found in us-east-2.</div>
+          <div className="state-msg">No Glue jobs found.</div>
         )}
         {!loading && !error && jobs.length > 0 && (
           <table>
             <thead>
               <tr>
-                <th>Job Name</th>
-                <th>Health</th>
-                <th>Last 7 Runs</th>
-                <th>Glue Version</th>
-                <th>Worker Type</th>
-                <th>Last Modified</th>
-                <th>Action</th>
+                <th scope="col">Job</th>
+                <th scope="col">Last run</th>
+                <th scope="col">Health</th>
+                <th scope="col">Last 7 runs</th>
               </tr>
             </thead>
             <tbody>
-              {jobs.map((job) => (
-                <tr
-                  key={job.name}
-                  className={selectedJob === job.name ? "selected" : ""}
-                  onClick={() => onSelectJob(job.name)}
-                >
-                  <td>{job.name}</td>
-                  <td>
-                    {health[job.name] ? (
-                      <span className={`health-score health-${health[job.name].health_band}`}>
-                        {health[job.name].health_score}
-                      </span>
-                    ) : "—"}
-                  </td>
-                  <td>
-                    <Sparkline
-                      values={health[job.name]?.sparkline}
-                      band={health[job.name]?.health_band}
-                    />
-                  </td>
-                  <td>{job.glue_version}</td>
-                  <td>{job.worker_type}</td>
-                  <td>
-                    {job.last_modified
-                      ? new Date(job.last_modified).toLocaleString()
-                      : "—"}
-                  </td>
-                  <td>
-                    <span
-                      style={{ fontSize: "0.7rem", color: "var(--accent)" }}
-                    >
-                      View runs →
-                    </span>
-                  </td>
-                </tr>
-              ))}
+              {jobs.map((job) => {
+                const h = health[job.name];
+                const selected = selectedJob === job.name;
+                return (
+                  <tr
+                    key={job.name}
+                    className={selected ? "selected" : ""}
+                    onClick={() => onSelectJob(job.name)}
+                  >
+                    <td>
+                      {/* The button is the keyboard and screen-reader way in; the row click is a mouse shortcut. */}
+                      <button
+                        type="button"
+                        className="row-select"
+                        data-job={job.name}
+                        aria-pressed={selected}
+                        onClick={(e) => { e.stopPropagation(); onSelectJob(job.name); }}
+                      >
+                        {job.name}
+                      </button>
+                    </td>
+                    <td>
+                      {h?.last_status
+                        ? <span className={`badge ${h.last_status.toLowerCase()}`}><span className="badge-dot" />{h.last_status}</span>
+                        : "—"}
+                    </td>
+                    <td>
+                      {h ? (
+                        <span className={`health-score health-${h.health_band}`}>{h.health_score}</span>
+                      ) : "—"}
+                    </td>
+                    <td>
+                      <Sparkline values={h?.sparkline} band={h?.health_band} />
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         )}
       </div>
-    </div>
+    </section>
   );
 }

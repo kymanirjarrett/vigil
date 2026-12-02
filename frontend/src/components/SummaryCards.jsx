@@ -30,7 +30,7 @@ export default function SummaryCards({ summary, error }) {
     <section className="summary-cards" aria-label="Summary">
       {cards.map(card => (
         <div className="summary-card" key={card.label}>
-          <h2 className="summary-card-label">{card.label}</h2>
+          <p className="summary-card-label">{card.label}</p>
           <p className={`summary-card-value ${card.tone ? `health-${card.tone}` : ""}`}>{card.value}</p>
           {card.detail && <p className="summary-card-detail">{card.detail}</p>}
         </div>

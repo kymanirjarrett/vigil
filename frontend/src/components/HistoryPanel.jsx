@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { API } from "../api";
 import Tooltip from "./Tooltip";
+import Icon from "./Icon";
 
 const TABS = { ANOMALIES: "anomalies", ALERTS: "alerts" };
 
@@ -17,6 +18,7 @@ function deliveryStyle(alert) {
 }
 
 export default function HistoryPanel() {
+  const [open, setOpen] = useState(false);
   const [tab, setTab] = useState(TABS.ANOMALIES);
   const [anomalies, setAnomalies] = useState([]);
   const [alerts, setAlerts] = useState([]);
@@ -98,36 +100,40 @@ export default function HistoryPanel() {
     })();
   };
 
-  const activeStyle = { borderColor: "var(--accent)", color: "var(--accent)" };
-
   return (
-    <div className="panel">
+    <section className="panel" aria-labelledby="history-title">
       <div className="panel-header">
-        <span className="panel-title">Event History</span>
-        <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center" }}>
+        {/* History is reference material, so it starts folded; the toggle is the heading. */}
+        <h2 className="panel-title" id="history-title">
           <button
-            className="btn"
-            style={tab === TABS.ANOMALIES ? activeStyle : {}}
-            onClick={() => handleTabChange(TABS.ANOMALIES)}
+            type="button"
+            className="disclosure"
+            aria-expanded={open}
+            aria-controls="history-body"
+            onClick={() => setOpen(o => !o)}
           >
-            Anomaly Events
+            <Icon name="chevronRight" size={16} className="disclosure-icon" />
+            Event history
           </button>
-          <button
-            className="btn"
-            style={tab === TABS.ALERTS ? activeStyle : {}}
-            onClick={() => handleTabChange(TABS.ALERTS)}
-          >
-            Alert Sends
-          </button>
-          <Tooltip label="Refresh history" placement="bottom">
-            <button className="btn" onClick={handleRefresh} aria-label="Refresh history">
-              <span aria-hidden="true">↻</span>
+        </h2>
+        {open && (
+          <div style={{ display: "flex", gap: "var(--space-2)", alignItems: "center" }}>
+            <button className="btn" aria-pressed={tab === TABS.ANOMALIES} onClick={() => handleTabChange(TABS.ANOMALIES)}>
+              Anomalies
             </button>
-          </Tooltip>
-        </div>
+            <button className="btn" aria-pressed={tab === TABS.ALERTS} onClick={() => handleTabChange(TABS.ALERTS)}>
+              Alerts sent
+            </button>
+            <Tooltip label="Refresh history" placement="bottom">
+              <button className="btn btn-icon" onClick={handleRefresh} aria-label="Refresh history">
+                <Icon name="refresh" size={16} />
+              </button>
+            </Tooltip>
+          </div>
+        )}
       </div>
 
-      <div className="table-wrap">
+      <div className="table-wrap" id="history-body" hidden={!open}>
         {loading && <div className="state-msg">Loading history...</div>}
         {error && (
           <div className="state-msg" style={{ color: "var(--danger)" }}>
@@ -260,6 +266,6 @@ export default function HistoryPanel() {
             </table>
           ))}
       </div>
-    </div>
+    </section>
   );
 }
