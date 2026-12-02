@@ -40,6 +40,12 @@ describe("SummaryCards", () => {
     expect(document.querySelectorAll(".summary-card .skeleton").length).toBe(8);
   });
 
+  it("shows a skeleton of the cards while loading, announced to screen readers", () => {
+    render(<SummaryCards summary={null} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Loading summary");
+    expect(document.querySelectorAll(".summary-card .skeleton").length).toBe(8);
+  });
+
   it("reports a failed load", () => {
     render(<SummaryCards error />);
     expect(screen.getByText("Failed to load the summary.")).toBeInTheDocument();
