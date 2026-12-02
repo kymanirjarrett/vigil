@@ -45,7 +45,11 @@ class SendGridAlertSender:
             subject=f"[Vigil Alert] {len(anomalies)} anomal{'ies' if len(anomalies) != 1 else 'y'} detected on {job_name}",
             html_content=html_body,
         )
-        response = sendgrid.SendGridAPIClient(api_key=api_key).send(message)
+        client = sendgrid.SendGridAPIClient(api_key=api_key)
+        # The underlying HTTP client has no timeout by default; don't let a slow
+        # SendGrid hold a worker indefinitely.
+        client.client.timeout = int(os.getenv("SENDGRID_TIMEOUT_SECONDS", "10"))
+        response = client.send(message)
         return AlertDelivery(simulated=False, status_code=response.status_code)
 
     @staticmethod

@@ -9,6 +9,7 @@ import os
 from functools import cached_property
 
 import boto3
+from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -61,7 +62,11 @@ class AwsDataProvider(DataProvider):
     def _client(self, service: str):
         # boto3 reads AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY from the
         # environment through its default credential chain.
-        return boto3.client(service, region_name=self.region)
+        # Bounded network time: boto3's defaults (60 s connect and read, with
+        # retries) could hold a request for minutes.
+        return boto3.client(service, region_name=self.region, config=Config(
+            connect_timeout=5, read_timeout=10, retries={"max_attempts": 2, "mode": "standard"},
+        ))
 
     @cached_property
     def glue(self):
