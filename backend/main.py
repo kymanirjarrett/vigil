@@ -31,7 +31,7 @@ from routers.auth import get_current_user, limiter
 app = FastAPI(
     title="Vigil API",
     description="ETL Monitoring & Observability Platform",
-    version="1.0.0",
+    version="1.1.0",
 )
 # One limiter for the whole app. Limits are per route (@limiter.limit in
 # routers/auth.py); there is no global default.

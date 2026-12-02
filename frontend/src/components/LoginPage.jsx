@@ -1,13 +1,15 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import axios from "axios";
 import { API } from "../api";
 import TryDemoButton from "./TryDemoButton";
+import { LogoMark } from "./LandingPage";
 
 function CredentialsStep({ onSuccess, onDemo }) {
   const [email, setEmail]       = useState("");
   const [password, setPassword] = useState("");
   const [error, setError]       = useState(null);
+  const expired = useLocation().state?.expired === true;
   const [loading, setLoading]   = useState(false);
 
   const handleSubmit = async (e) => {
@@ -33,10 +35,13 @@ function CredentialsStep({ onSuccess, onDemo }) {
   return (
     <form className="login-card" onSubmit={handleSubmit}>
       <div className="login-logo">
-        <span className="logo-icon">◈</span>
+        <LogoMark />
         <span className="logo-text">VIGIL</span>
       </div>
       <p className="login-sub">ETL Observability Platform</p>
+      {expired && (
+        <p className="login-notice" role="status">Your session expired. Sign in again, or start the demo.</p>
+      )}
 
       <div className="login-field">
         <label className="login-label">Email</label>
@@ -111,7 +116,7 @@ function TotpStep({ tempToken, onSuccess, onBack }) {
   return (
     <form className="login-card" onSubmit={handleSubmit}>
       <div className="login-logo">
-        <span className="logo-icon">◈</span>
+        <LogoMark />
         <span className="logo-text">VIGIL</span>
       </div>
       <p className="login-sub" style={{ marginBottom: "var(--space-1)" }}>Two-Factor Authentication</p>

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { API } from "../api";
+import Icon from "./Icon";
+import HintTooltip from "./Tooltip";
 import {
   BarChart,
   Bar,
@@ -62,6 +64,7 @@ export default function JobRunsPanel({ jobName, onClose }) {
   const [runs, setRuns] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     const fetch = async () => {
@@ -90,10 +93,12 @@ export default function JobRunsPanel({ jobName, onClose }) {
   return (
     <div className="panel">
       <div className="panel-header">
-        <span className="panel-title">Run History — {jobName}</span>
-        <button className="btn btn-close" onClick={onClose}>
-          ✕
-        </button>
+        <h3 className="panel-title">Run history</h3>
+        <HintTooltip label="Close job details (Esc)" placement="bottom">
+          <button className="btn btn-icon" onClick={onClose} aria-label="Close job details">
+            <Icon name="close" size={16} />
+          </button>
+        </HintTooltip>
       </div>
 
       {/* Stats row */}
@@ -139,7 +144,7 @@ export default function JobRunsPanel({ jobName, onClose }) {
               textTransform: "uppercase",
             }}
           >
-            Execution Time per Run (seconds)
+            Duration per run, in seconds
           </div>
           <ResponsiveContainer width="100%" height={140}>
             <BarChart data={[...runs].reverse()} barSize={18}>
@@ -190,7 +195,7 @@ export default function JobRunsPanel({ jobName, onClose }) {
               </tr>
             </thead>
             <tbody>
-              {runs.map((run) => (
+              {(showAll ? runs : runs.slice(0, 10)).map((run) => (
                 <tr key={run.run_id}>
                   <td
                     style={{
@@ -227,6 +232,13 @@ export default function JobRunsPanel({ jobName, onClose }) {
               ))}
             </tbody>
           </table>
+        )}
+        {!loading && !error && runs.length > 10 && (
+          <div className="table-more">
+            <button className="btn" onClick={() => setShowAll(v => !v)} aria-expanded={showAll}>
+              {showAll ? "Show the latest 10" : `Show all ${runs.length} runs`}
+            </button>
+          </div>
         )}
       </div>
     </div>
