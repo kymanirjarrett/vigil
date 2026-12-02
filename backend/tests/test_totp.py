@@ -89,7 +89,7 @@ def test_wrong_codes_lock_a_non_admin_account(client, make_user, db):
     assert user.locked_until is not None
     # Locked: the password step is refused too, so new temp tokens can't be minted.
     res = client.post("/api/v1/auth/login", json={"email": user.email, "password": PASSWORD})
-    assert res.status_code == 429
+    assert res.status_code == 401 and "temp_token" not in res.json()
 
 
 def test_enroll_refuses_to_replace_an_active_second_factor(client, totp_user):

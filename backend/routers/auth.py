@@ -42,18 +42,24 @@ ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "15")
 REFRESH_TOKEN_EXPIRE_DAYS   = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS",   "7"))
 MAX_LOGIN_ATTEMPTS          = int(os.getenv("MAX_LOGIN_ATTEMPTS",           "5"))
 LOCKOUT_MINUTES             = int(os.getenv("LOCKOUT_MINUTES",              "15"))
+# Admins get a short lockout: long enough to slow guessing, short enough that an
+# attacker can't keep the only admins out for long.
+ADMIN_LOCKOUT_MINUTES       = int(os.getenv("ADMIN_LOCKOUT_MINUTES",        "1"))
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
+
+# Checked against when the email has no account, so a miss costs the same bcrypt time.
+_DUMMY_HASH = hash_password("no-account-has-this-password")
 
 # Failed passwords and failed 2FA codes count toward the same lockout.
 FAILURE_EVENTS = ("login_failure", "login_failure_2fa")
 
 
 def lock_if_too_many_failures(db: Session, request: Request, user: User, now: datetime) -> None:
-    """Lock the account after MAX_LOGIN_ATTEMPTS failures in the window. Admins are
-    exempt so they cannot be locked out; the shared guest is exempt so one visitor
-    cannot lock it for everyone. Both still sit behind the per-IP rate limits."""
-    if user.role == "admin" or is_guest(user):
+    """Lock the account after MAX_LOGIN_ATTEMPTS failures in the window. Admins get
+    ADMIN_LOCKOUT_MINUTES; the shared guest is exempt so one visitor cannot lock it
+    for everyone. All of them also sit behind the per-IP rate limits."""
+    if is_guest(user):
         return
     window_start  = now - timedelta(minutes=LOCKOUT_MINUTES)
     failure_count = db.query(AuthEvent).filter(
@@ -62,7 +68,8 @@ def lock_if_too_many_failures(db: Session, request: Request, user: User, now: da
         AuthEvent.created_at >= window_start,
     ).count()
     if failure_count >= MAX_LOGIN_ATTEMPTS:
-        user.locked_until = now + timedelta(minutes=LOCKOUT_MINUTES)
+        minutes = ADMIN_LOCKOUT_MINUTES if user.role == "admin" else LOCKOUT_MINUTES
+        user.locked_until = now + timedelta(minutes=minutes)
         db.commit()
         log_action(db, "user.locked", request, user=user, resource_type="user", resource_id=str(user.id))
 
@@ -271,15 +278,21 @@ def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
 
     now = datetime.now(UTC)
 
-    # Check lockout before password verification
-    if user and user.locked_until and user.locked_until > now:
+    # Every failure looks the same from outside (same status, same message, a bcrypt
+    # check each time), so responses don't reveal which emails have accounts or
+    # which accounts are locked.
+    locked   = bool(user and user.locked_until and user.locked_until > now)
+    password_ok = verify_password(req.password, user.password_hash if user else _DUMMY_HASH)
+
+    if locked:
         _record_auth_event(db, request, "login_failure", email, user)
         raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many login attempts, please try again later",
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password",
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
-    if not user or is_guest(user) or not verify_password(req.password, user.password_hash):
+    if not user or is_guest(user) or not password_ok:
         _record_auth_event(db, request, "login_failure", email, user)
         if user:
             lock_if_too_many_failures(db, request, user, now)
