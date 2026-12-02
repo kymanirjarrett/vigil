@@ -4,6 +4,7 @@ This is the only module that imports boto3, and it is only imported when
 DATA_SOURCE=aws, so the app boots without AWS credentials or network access.
 Clients are created on first use, never at import time.
 """
+import logging
 import os
 from functools import cached_property
 
@@ -14,6 +15,8 @@ from sqlalchemy.orm import Session
 
 from data_sources.base import DataProvider, DataSourceError, JobNotFoundError
 from models import AnomalyEvent
+
+log = logging.getLogger(__name__)
 
 
 def _map_run(run: dict) -> dict:
@@ -134,7 +137,9 @@ class AwsDataProvider(DataProvider):
             call()
             return {"status": "ok", **ok_fields}
         except Exception as exc:  # health checks report, never raise
-            return {"status": "error", "detail": _error_detail(exc)}
+            # The endpoint is public: log the AWS error, return only the status.
+            log.warning("health check failed: %s", _error_detail(exc))
+            return {"status": "error"}
 
     def _check_athena_bucket(self) -> dict:
         if not self.athena_bucket:

@@ -1,3 +1,4 @@
+import logging
 import os
 
 from fastapi import Depends, FastAPI, Request
@@ -28,6 +29,8 @@ from routers.auth import get_current_user, limiter
 # Do not call Base.metadata.create_all() here: it creates tables without RLS,
 # policies, or seed data, and it cannot add columns to existing tables.
 
+log = logging.getLogger("vigil")
+
 app = FastAPI(
     title="Vigil API",
     description="ETL Monitoring & Observability Platform",
@@ -46,7 +49,9 @@ def _job_not_found(_: Request, exc: JobNotFoundError):
 
 @app.exception_handler(DataSourceError)
 def _data_source_error(_: Request, exc: DataSourceError):
-    return JSONResponse(status_code=502, content={"detail": f"Data source error: {exc}"})
+    # The upstream message can name buckets, tables and accounts: log it, return a summary.
+    log.error("data source error: %s", exc)
+    return JSONResponse(status_code=502, content={"detail": "The pipeline data source is unavailable."})
 
 _origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",")
 app.add_middleware(

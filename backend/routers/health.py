@@ -1,12 +1,16 @@
+import logging
 import time
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 import settings
 from data_sources import DataProvider, get_data_provider
 from database import SessionLocal
+from routers.auth import limiter
+
+log = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -21,8 +25,10 @@ def _check_database() -> dict:
         finally:
             db.close()
         return {"status": "ok", "latency_ms": round((time.monotonic() - t0) * 1000)}
-    except Exception as exc:
-        return {"status": "error", "detail": str(exc)}
+    except Exception:
+        # Driver errors name the host, port and user: log them, never return them.
+        log.exception("health check: database unreachable")
+        return {"status": "error"}
 
 
 @router.get("/health")
@@ -32,7 +38,8 @@ def health_check():
 
 
 @router.get("/health/deep")
-def deep_health_check(provider: DataProvider = Depends(get_data_provider)):
+@limiter.limit("6/minute")  # public and touches the database; the keep-alive cron needs one call per 3 days
+def deep_health_check(request: Request, provider: DataProvider = Depends(get_data_provider)):
     checks = {"database": _check_database(), **provider.health_checks()}
 
     # The database is critical. Other dependencies can only degrade the
