@@ -27,6 +27,8 @@ const _storedUser = (() => {
 })();
 
 if (_stored) axios.defaults.headers.common["Authorization"] = `Bearer ${_stored}`;
+// Long enough for a Render cold start (about a minute), short enough not to spin forever.
+axios.defaults.timeout = 70000;
 
 function Page({ title, subtitle, children }) {
   usePageTitle(title);
@@ -61,6 +63,7 @@ const auth = {
   onRefreshed: () => {},
   onLogout: () => window.location.assign("/login"),
 };
+const SIGN_IN_PATHS = ["/auth/refresh", "/auth/login", "/auth/signup", "/auth/guest", "/auth/totp/verify-login"];
 let isRefreshing = false;
 let failedQueue  = [];
 
@@ -83,7 +86,9 @@ axios.interceptors.response.use(
 
     // Only refresh on 401s that haven't been retried and aren't from the
     // refresh endpoint itself (avoids an infinite loop).
-    if (err.response?.status !== 401 || !original || original._retry || original.url?.includes("/auth/refresh")) {
+    // Sign-in endpoints answer 401 for a wrong password or code: that is a form
+    // error, not an expired session, so those requests never trigger a refresh.
+    if (err.response?.status !== 401 || !original || original._retry || SIGN_IN_PATHS.some(p => original.url?.includes(p))) {
       return Promise.reject(err);
     }
 
