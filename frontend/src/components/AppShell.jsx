@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { NavLink, Outlet, Link } from "react-router-dom";
 import axios from "axios";
 import { API } from "../api";
@@ -81,7 +81,7 @@ export default function AppShell({ user, onLogout }) {
         <div className="sidebar-logo-row">
           <div className="logo">
             <LogoMark />
-            {!collapsed && <span className="logo-text">VIGIL</span>}
+            {!iconOnly && <span className="logo-text">VIGIL</span>}
           </div>
           <Tooltip label={collapseLabel}>
             <button
@@ -134,11 +134,11 @@ export default function AppShell({ user, onLogout }) {
           {dataSource === "seed" && (
             <div className="sidebar-data-label" title="This app runs on generated sample pipeline data">
               <span className="sidebar-data-dot" aria-hidden="true" />
-              {!collapsed && <span className="sidebar-data-text">Sample data</span>}
+              {!iconOnly && <span className="sidebar-data-text">Sample data</span>}
             </div>
           )}
 
-          {!collapsed && user && (
+          {!iconOnly && user && (
             <Link to="/app/account" style={{ textDecoration: "none" }}>
               <div className="sidebar-user" title="Account settings">
                 <span className="sidebar-user-email">{user.email}</span>
@@ -159,7 +159,10 @@ export default function AppShell({ user, onLogout }) {
       </aside>
 
       <main className="shell-main">
-        <Outlet context={{ user }} />
+        {/* Pages load on first visit; the sidebar stays put while they do. */}
+        <Suspense fallback={<div className="route-loading" role="status"><span className="visually-hidden">Loading</span></div>}>
+          <Outlet context={{ user }} />
+        </Suspense>
       </main>
 
       <CommandPalette open={paletteOpen} onClose={closePalette} pages={pages} onLogout={onLogout} />

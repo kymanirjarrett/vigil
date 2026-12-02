@@ -62,34 +62,43 @@ const CustomTooltip = ({ active, payload }) => {
 };
 
 export default function JobRunsPanel({ jobName, onClose }) {
-  const [runs, setRuns] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  // Results are keyed by job, so a fast job switch never shows the previous job's runs.
+  const [result, setResult] = useState(null); // { job, runs, flagged } or { job, error }
   const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
-    const fetch = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const res = await axios.get(`${API}/api/v1/glue/jobs/${jobName}/runs`);
-        setRuns(res.data.runs);
-      } catch {
-        setError("Could not load run history.");
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetch();
+    let cancelled = false;
+    const job = encodeURIComponent(jobName);
+    Promise.all([
+      axios.get(`${API}/api/v1/glue/jobs/${job}/runs`),
+      axios.get(`${API}/api/v1/anomalies/jobs/${job}/anomalies`).catch(() => null),
+    ])
+      .then(([runsRes, anomaliesRes]) => {
+        if (cancelled) return;
+        setResult({
+          job: jobName,
+          runs: runsRes.data.runs,
+          // run_ids the anomaly rules flagged
+          flagged: new Set((anomaliesRes?.data.anomalies ?? []).map(a => a.run_id)),
+        });
+      })
+      .catch(() => { if (!cancelled) setResult({ job: jobName, error: "Could not load run history." }); });
+    return () => { cancelled = true; };
   }, [jobName]);
+
+  const current = result?.job === jobName ? result : null;
+  const loading = !current;
+  const error = current?.error ?? null;
+  const runs = current?.runs ?? [];
+  const flagged = current?.flagged ?? new Set();
 
   const succeeded = runs.filter((r) => r.status === "SUCCEEDED").length;
   const failed = runs.filter((r) => r.status === "FAILED").length;
-  const avgTime = runs.length
-    ? Math.round(
-        runs.reduce((a, r) => a + (r.execution_time || 0), 0) / runs.length,
-      )
-    : 0;
+  // Median, so one spike doesn't drag the typical duration with it.
+  const durations = runs.filter(r => r.execution_time).map(r => r.execution_time).sort((a, b) => a - b);
+  const medianTime = durations.length ? durations[Math.floor(durations.length / 2)] : 0;
+  const chartRuns = [...runs].reverse(); // oldest first, left to right
+  const barColor = (r) => flagged.has(r.run_id) ? "var(--warn)" : STATUS_COLOR[r.status] ?? "var(--muted)";
 
   return (
     <div className="panel">
@@ -122,8 +131,8 @@ export default function JobRunsPanel({ jobName, onClose }) {
             </span>
           </div>
           <div className="meta-item">
-            <span className="meta-label">Avg Duration</span>
-            <span className="meta-value">{avgTime}s</span>
+            <span className="meta-label">Median duration</span>
+            <span className="meta-value">{medianTime}s</span>
           </div>
         </div>
       )}
@@ -147,11 +156,12 @@ export default function JobRunsPanel({ jobName, onClose }) {
           >
             Duration per run, in seconds
           </div>
+          <div role="img" aria-label={`Duration per run, oldest to newest: ${runs.length} runs, median ${medianTime} seconds, ${flagged.size} flagged`}>
           <ResponsiveContainer width="100%" height={140}>
-            <BarChart data={[...runs].reverse()} barSize={18}>
+            <BarChart data={chartRuns} barSize={18} accessibilityLayer={false}>
               <XAxis dataKey="run_id" hide />
               <YAxis
-                tick={{ fontSize: 10, fill: "var(--muted)" }}
+                tick={{ fontSize: 12, fill: "var(--muted)" }}
                 axisLine={false}
                 tickLine={false}
               />
@@ -160,15 +170,13 @@ export default function JobRunsPanel({ jobName, onClose }) {
                 cursor={{ fill: "rgba(var(--white-rgb), 0.03)" }}
               />
               <Bar dataKey="execution_time" radius={[3, 3, 0, 0]}>
-                {runs.map((r, i) => (
-                  <Cell
-                    key={i}
-                    fill={STATUS_COLOR[r.status] ?? "var(--muted)"}
-                  />
+                {chartRuns.map((r) => (
+                  <Cell key={r.run_id} fill={barColor(r)} />
                 ))}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
+          </div>
         </div>
       )}
 
@@ -196,7 +204,7 @@ export default function JobRunsPanel({ jobName, onClose }) {
               </tr>
             </thead>
             <tbody>
-              {(showAll ? runs : runs.slice(0, 10)).map((run) => (
+              {(showAll ? runs : runs.slice(0, 5)).map((run) => (
                 <tr key={run.run_id}>
                   <td
                     style={{
@@ -209,6 +217,7 @@ export default function JobRunsPanel({ jobName, onClose }) {
                   </td>
                   <td>
                     <StatusBadge status={run.status} />
+                    {flagged.has(run.run_id) && <span className="badge-flag">Flagged</span>}
                   </td>
                   <td>
                     {run.started_on
@@ -234,10 +243,10 @@ export default function JobRunsPanel({ jobName, onClose }) {
             </tbody>
           </table>
         )}
-        {!loading && !error && runs.length > 10 && (
+        {!loading && !error && runs.length > 5 && (
           <div className="table-more">
             <button className="btn" onClick={() => setShowAll(v => !v)} aria-expanded={showAll}>
-              {showAll ? "Show the latest 10" : `Show all ${runs.length} runs`}
+              {showAll ? "Show the latest 5" : `Show all ${runs.length} runs`}
             </button>
           </div>
         )}

@@ -160,7 +160,7 @@ body {
   gap: var(--space-4);
   margin-bottom: var(--space-6);
 }
-@media (max-width: 1100px) { .summary-cards { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 1100px) { .summary-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .summary-card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -256,7 +256,7 @@ tbody tr.selected td { color: var(--accent); }
 .badge.succeeded { background: rgba(var(--accent-rgb), 0.1); color: var(--accent); }
 .badge.running   { background: rgba(var(--info-rgb), 0.1); color: var(--info); }
 .badge.failed    { background: rgba(var(--danger-rgb), 0.12); color: var(--danger); }
-.badge.stopped   { background: rgba(var(--slate-rgb), 0.2);  color: var(--muted); }
+.badge.stopped   { background: rgba(var(--slate-rgb), 0.12); color: var(--muted); } /* 0.12 keeps muted text at 4.5:1 */
 .badge-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
 
 /* ── Buttons ── */
@@ -372,6 +372,7 @@ tbody tr.selected td { color: var(--accent); }
 .alert-error { color: var(--danger); }
 
 /* ── Skeleton loading ── */
+.route-loading { min-height: 50vh; }
 .skeleton {
   display: block;
   border-radius: 6px;
@@ -390,6 +391,17 @@ tbody tr.selected td { color: var(--accent); }
 }
 .skeleton-row:last-child { border-bottom: none; }
 .skeleton-chart { padding: var(--space-2) var(--space-3); }
+
+.badge-flag {
+  display: inline-block;
+  margin-left: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  padding: 1px 8px;
+  border-radius: 3px;
+  background: rgba(var(--warn-rgb), 0.15);
+  color: var(--warn);
+}
 
 /* ── Selected job ── */
 .job-detail { margin-bottom: var(--space-6); scroll-margin-top: var(--space-4); }
@@ -1215,7 +1227,7 @@ tbody tr.selected td { color: var(--accent); }
   font-size: var(--fs-xs);
   padding: 1px 6px;
   border-radius: 3px;
-  background: rgba(var(--slate-rgb), 0.2);
+  background: rgba(var(--slate-rgb), 0.12);
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.06em;
