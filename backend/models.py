@@ -41,6 +41,7 @@ class User(Base):
     is_active     = Column(Boolean, nullable=False, default=True)
     totp_secret   = Column(String, nullable=True)
     totp_enabled  = Column(Boolean, nullable=False, default=False)
+    last_totp_step = Column(Integer, nullable=True)  # newest accepted 30 s step; blocks replay
     created_at    = Column(DateTime(timezone=True), server_default=func.now())
     last_login_at = Column(DateTime(timezone=True), nullable=True)
     locked_until  = Column(DateTime(timezone=True), nullable=True)

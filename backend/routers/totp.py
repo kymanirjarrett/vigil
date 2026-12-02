@@ -1,9 +1,13 @@
 import hashlib
+import hmac
+import os
 import secrets
+import time
 from datetime import UTC, datetime
 
 import jwt
 import pyotp
+from cryptography.fernet import Fernet
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from jwt import PyJWTError as JWTError
 from pydantic import BaseModel
@@ -40,6 +44,47 @@ def _decode_pre_auth_token(token: str) -> str:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired 2FA session") from None
 
 
+# ── secrets at rest ──────────────────────────────────────────────────────────
+# With TOTP_ENCRYPTION_KEY set (a Fernet key: Fernet.generate_key()), secrets are
+# stored encrypted with a "fernet:" prefix. Without it they stay plaintext, so an
+# app without the key keeps working; plaintext secrets are re-sealed on next use.
+_SEALED = "fernet:"
+
+
+def _fernet():
+    key = os.getenv("TOTP_ENCRYPTION_KEY")
+    return Fernet(key) if key else None
+
+
+def _seal(secret: str) -> str:
+    f = _fernet()
+    return _SEALED + f.encrypt(secret.encode()).decode() if f else secret
+
+
+def _open(stored: str) -> str:
+    if stored.startswith(_SEALED):
+        return _fernet().decrypt(stored[len(_SEALED):].encode()).decode()
+    return stored
+
+
+def _accept_totp(user: User, code: str, db: Session) -> bool:
+    """Check a 6-digit code against the current time step and its neighbours,
+    and accept each step at most once, so a seen code can't be replayed."""
+    secret = _open(user.totp_secret)
+    totp   = pyotp.TOTP(secret)
+    now    = int(time.time() // 30)
+    for step in (now - 1, now, now + 1):
+        if hmac.compare_digest(totp.at(step * 30), code):
+            if user.last_totp_step is not None and step <= user.last_totp_step:
+                return False
+            user.last_totp_step = step
+            if not user.totp_secret.startswith(_SEALED):
+                user.totp_secret = _seal(secret)
+            db.commit()
+            return True
+    return False
+
+
 def _normalize_code(code: str) -> str:
     return code.strip().upper().replace("-", "").replace(" ", "")
 
@@ -63,7 +108,7 @@ def _verify_code(user: User, raw_code: str, db: Session) -> bool:
 
     # TOTP (6 digits)
     if user.totp_secret and normalized.isdigit() and len(normalized) == 6:
-        return pyotp.TOTP(user.totp_secret).verify(normalized, valid_window=1)
+        return _accept_totp(user, normalized, db)
 
     # Backup code (8 hex chars after stripping dash)
     if len(normalized) == 8:
@@ -119,8 +164,9 @@ def totp_enroll(
         name        = current_user.email,
         issuer_name = _ISSUER,
     )
-    current_user.totp_secret  = secret
-    current_user.totp_enabled = False   # not yet confirmed
+    current_user.totp_secret    = _seal(secret)
+    current_user.totp_enabled   = False   # not yet confirmed
+    current_user.last_totp_step = None
     db.commit()
     return {"secret": secret, "uri": uri}
 
@@ -139,7 +185,7 @@ def totp_confirm(
     if not (normalized.isdigit() and len(normalized) == 6):
         raise HTTPException(status_code=400, detail="Code must be a 6-digit number")
 
-    if not pyotp.TOTP(current_user.totp_secret).verify(normalized, valid_window=1):
+    if not _accept_totp(current_user, normalized, db):
         raise HTTPException(status_code=400, detail="Invalid code")
 
     current_user.totp_enabled = True
@@ -166,8 +212,9 @@ def totp_disable(
     if not _verify_code(current_user, body.code, db):
         raise HTTPException(status_code=400, detail="Invalid code")
 
-    current_user.totp_enabled = False
-    current_user.totp_secret  = None
+    current_user.totp_enabled   = False
+    current_user.totp_secret    = None
+    current_user.last_totp_step = None
     db.query(BackupCode).filter(BackupCode.user_id == current_user.id).delete()
     db.commit()
 
