@@ -61,3 +61,9 @@ def test_analyst_cannot_see_security_views(client, make_user):
 ])
 def test_mask_ip(raw, masked):
     assert mask_ip(raw) == masked
+
+
+def test_audit_filter_rejects_a_malformed_user_id(client, make_user):
+    from conftest import auth_header
+    res = client.get("/api/v1/audit?user_id=not-a-uuid", headers=auth_header(make_user("admin")))
+    assert res.status_code == 422
