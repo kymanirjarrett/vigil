@@ -28,6 +28,27 @@ LOCKOUT_MINUTES             = int(os.getenv("LOCKOUT_MINUTES",              "15"
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
 
+# Failed passwords and failed 2FA codes count toward the same lockout.
+FAILURE_EVENTS = ("login_failure", "login_failure_2fa")
+
+
+def lock_if_too_many_failures(db: Session, request: Request, user: User, now: datetime) -> None:
+    """Lock the account after MAX_LOGIN_ATTEMPTS failures in the window. Admins are
+    exempt so they cannot be locked out; the shared guest is exempt so one visitor
+    cannot lock it for everyone. Both still sit behind the per-IP rate limits."""
+    if user.role == "admin" or is_guest(user):
+        return
+    window_start  = now - timedelta(minutes=LOCKOUT_MINUTES)
+    failure_count = db.query(AuthEvent).filter(
+        AuthEvent.email      == user.email,
+        AuthEvent.event_type.in_(FAILURE_EVENTS),
+        AuthEvent.created_at >= window_start,
+    ).count()
+    if failure_count >= MAX_LOGIN_ATTEMPTS:
+        user.locked_until = now + timedelta(minutes=LOCKOUT_MINUTES)
+        db.commit()
+        log_action(db, "user.locked", request, user=user, resource_type="user", resource_id=str(user.id))
+
 
 def _secret_key() -> str:
     key = os.getenv("VIGIL_JWT_SECRET")
@@ -220,20 +241,8 @@ def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
 
     if not user or is_guest(user) or not verify_password(req.password, user.password_hash):
         _record_auth_event(db, request, "login_failure", email, user)
-
-        # Admins are exempt so they cannot be locked out; the shared guest is
-        # exempt so one visitor cannot lock it for everyone.
-        if user and user.role != "admin" and not is_guest(user):
-            window_start  = now - timedelta(minutes=LOCKOUT_MINUTES)
-            failure_count = db.query(AuthEvent).filter(
-                AuthEvent.email      == email,
-                AuthEvent.event_type == "login_failure",
-                AuthEvent.created_at >= window_start,
-            ).count()
-            if failure_count >= MAX_LOGIN_ATTEMPTS:
-                user.locked_until = now + timedelta(minutes=LOCKOUT_MINUTES)
-                db.commit()
-                log_action(db, "user.locked", request, user=user, resource_type="user", resource_id=str(user.id))
+        if user:
+            lock_if_too_many_failures(db, request, user, now)
 
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

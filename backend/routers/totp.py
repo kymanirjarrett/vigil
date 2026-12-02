@@ -17,6 +17,8 @@ from routers.auth import (
     _secret_key,
     get_current_user,
     issue_session,
+    limiter,
+    lock_if_too_many_failures,
     require_account_manage,
 )
 
@@ -106,6 +108,11 @@ def totp_enroll(
     current_user: User = Depends(require_account_manage),
     db: Session = Depends(get_db),
 ):
+    # Re-enrolling would replace the secret and switch 2FA off without proof of the
+    # second factor; turning it off goes through /totp/disable, which asks for a code.
+    if current_user.totp_enabled:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT,
+                            detail="Two-factor sign-in is already on. Turn it off first.")
     secret = pyotp.random_base32()
     uri    = pyotp.TOTP(secret).provisioning_uri(
         name        = current_user.email,
@@ -191,6 +198,7 @@ def regenerate_backup_codes(
 
 
 @router.post("/totp/verify-login")
+@limiter.limit("5/minute")
 def totp_verify_login(
     body: VerifyLoginBody,
     request: Request,
@@ -202,8 +210,14 @@ def totp_verify_login(
     if not user or not user.totp_enabled:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid session")
 
+    now = datetime.now(UTC)
+    if user.locked_until and user.locked_until > now:
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                            detail="Too many login attempts, please try again later")
+
     if not _verify_code(user, body.code, db):
         _record_auth_event(db, request, "login_failure_2fa", user.email, user)
+        lock_if_too_many_failures(db, request, user, now)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid code")
 
     _record_auth_event(db, request, "login_success", user.email, user)
