@@ -5,6 +5,7 @@ in alert_log, but no email is sent. Otherwise anyone using the public app could
 send email to arbitrary addresses. Real SendGrid delivery only happens when
 DATA_SOURCE=aws.
 """
+import html
 import os
 from dataclasses import dataclass
 from functools import lru_cache
@@ -51,16 +52,18 @@ class SendGridAlertSender:
     def _render(job_name: str, anomalies: list) -> str:
         dashboard_url = os.getenv("FRONTEND_URL", "https://vigil-etl.vercel.app")
         # Build anomaly rows for the email
+        # Job names and messages come from Glue and can carry upstream text: escape them.
+        job_name = html.escape(job_name)
         anomaly_rows = ""
         for a in anomalies:
             severity_color = "#ff4757" if a["severity"] == "critical" else "#f5a623"
             anomaly_rows += f"""
             <tr>
-              <td style="padding:10px 16px;border-bottom:1px solid #1e2028;color:#e8eaf0;">{a['type'].replace('_', ' ')}</td>
+              <td style="padding:10px 16px;border-bottom:1px solid #1e2028;color:#e8eaf0;">{html.escape(a['type'].replace('_', ' '))}</td>
               <td style="padding:10px 16px;border-bottom:1px solid #1e2028;">
                 <span style="color:{severity_color};font-weight:600;">{a['severity'].upper()}</span>
               </td>
-              <td style="padding:10px 16px;border-bottom:1px solid #1e2028;color:#e8eaf0;">{a['message']}</td>
+              <td style="padding:10px 16px;border-bottom:1px solid #1e2028;color:#e8eaf0;">{html.escape(a['message'])}</td>
             </tr>
             """
 
@@ -111,7 +114,7 @@ class SendGridAlertSender:
             <!-- Footer -->
             <div style="padding:16px 28px;border-top:1px solid #1e2028;">
               <p style="font-size:11px;color:#5a5f72;margin:0;">
-                Sent by Vigil · AWS Region: us-east-2 ·
+                Sent by Vigil · AWS Region: {html.escape(os.getenv("AWS_REGION", "us-east-2"))} ·
                 <a href="{dashboard_url}" style="color:#00e5a0;text-decoration:none;">Open Dashboard</a>
               </p>
             </div>

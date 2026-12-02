@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, Query
@@ -17,7 +18,7 @@ def get_audit_log(
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
     action: str = Query(None),
-    user_id: str = Query(None),
+    user_id: uuid.UUID | None = Query(None),  # typed, so a malformed id is a 422, not a DB error
     since: datetime = Query(None),
     until: datetime = Query(None),
     viewer: SecurityViewer = Depends(require_security_view("audit:read")),
