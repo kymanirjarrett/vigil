@@ -167,12 +167,14 @@ def list_permissions(
     roles    = db.query(Role).order_by(Role.name).all()
     all_perm = db.query(Permission).order_by(Permission.name).all()
 
+    # One query for every grant, grouped by role, instead of one query per role.
+    granted: dict = {}
+    for rp in db.query(RolePermission).all():
+        granted.setdefault(rp.role_id, set()).add(rp.permission_id)
+
     roles_out = []
     for role in roles:
-        granted_ids = {
-            rp.permission_id
-            for rp in db.query(RolePermission).filter(RolePermission.role_id == role.id).all()
-        }
+        granted_ids = granted.get(role.id, set())
         roles_out.append({
             "name":        role.name,
             "description": role.description,
