@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
+from limits import parse
 from pydantic import BaseModel, Field
 from slowapi import Limiter
 from sqlalchemy.exc import IntegrityError
@@ -19,7 +20,20 @@ from models import AuthEvent, RefreshToken, User
 from passwords import MAX_PASSWORD_BYTES, hash_password, verify_password
 
 router = APIRouter()
-limiter = Limiter(key_func=client_ip)  # per real client, not per Render proxy
+# Per real client, not per Render proxy. Policy: docs/adr/0001-rate-limiting.md.
+limiter = Limiter(key_func=client_ip)
+DEFAULT_LIMIT = parse(os.getenv("API_RATE_LIMIT", "120/minute"))
+
+
+def default_rate_limit(request: Request) -> None:
+    """App-wide limit, applied as a global dependency. SlowAPI's middleware can't
+    see routes inside FastAPI's included routers, so it would exempt everything.
+    Shares the limiter's storage, so limiter.reset() clears it too."""
+    if not limiter.enabled or request.url.path == "/health":  # uptime monitors
+        return
+    if not limiter._limiter.hit(DEFAULT_LIMIT, "default", client_ip(request)):
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                            detail=f"Rate limit exceeded: {DEFAULT_LIMIT}")
 
 ALGORITHM                   = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "15"))

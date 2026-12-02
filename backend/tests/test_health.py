@@ -17,3 +17,16 @@ def test_deep_health_is_rate_limited(client):
     limiter.enabled = True  # off by default in tests; see conftest
     codes = [client.get("/health/deep").status_code for _ in range(7)]
     assert codes[:6] == [200] * 6 and codes[6] == 429
+
+
+def test_every_route_has_a_default_rate_limit(client, make_user):
+    from conftest import auth_header
+
+    from routers.auth import limiter
+    limiter.reset()
+    limiter.enabled = True  # off by default in tests; see conftest
+    headers = auth_header(make_user())
+    codes = [client.get("/api/v1/auth/me", headers=headers).status_code for _ in range(121)]
+    assert codes[:120] == [200] * 120 and codes[120] == 429
+    # /health stays exempt for uptime monitors.
+    assert all(client.get("/health").status_code == 200 for _ in range(130))
