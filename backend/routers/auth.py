@@ -128,7 +128,8 @@ def get_current_user(
     try:
         payload    = jwt.decode(token, _secret_key(), algorithms=[ALGORITHM])
         user_id_str: str = payload.get("sub")
-        if not user_id_str:
+        # The pre-2FA token is signed with the same key; it must never pass as an access token.
+        if not user_id_str or payload.get("stage"):
             raise credentials_exc
         user_id = uuid_lib.UUID(user_id_str)
     except (JWTError, ValueError):
