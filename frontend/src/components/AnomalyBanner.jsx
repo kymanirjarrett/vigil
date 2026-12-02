@@ -17,9 +17,12 @@ export default function AnomalyBanner() {
   const [dismissed, setDismissed] = useState([]);
   const [error, setError] = useState(false);
 
-  const loadAnomalies = async () => {
+  // Loading only reads; Re-scan also records what it finds in the history.
+  const loadAnomalies = async (record = false) => {
     try {
-      const res = await axios.get(`${API}/api/v1/anomalies/summary`);
+      const res = record
+        ? await axios.post(`${API}/api/v1/anomalies/scan`)
+        : await axios.get(`${API}/api/v1/anomalies/summary`);
       return res.data;
     } catch (e) {
       console.error("Anomaly fetch failed", e);
@@ -31,7 +34,7 @@ export default function AnomalyBanner() {
     setLoading(true);
     setError(false);
     try {
-      setData(await loadAnomalies());
+      setData(await loadAnomalies(true));
     } catch {
       setError(true);
     } finally {
