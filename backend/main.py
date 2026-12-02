@@ -9,6 +9,7 @@ from slowapi.errors import RateLimitExceeded
 
 import settings  # noqa: F401  (validates DATA_SOURCE at startup)
 from data_sources import DataSourceError, JobNotFoundError
+from logging_config import configure_logging
 from routers import (
     admin,
     alerts,
@@ -23,21 +24,23 @@ from routers import (
     security,
     totp,
 )
-from routers.auth import get_current_user, limiter
+from routers.auth import default_rate_limit, get_current_user, limiter
 
 # Schema is owned by Alembic and applied by start.sh before the server boots.
 # Do not call Base.metadata.create_all() here: it creates tables without RLS,
 # policies, or seed data, and it cannot add columns to existing tables.
 
+configure_logging()
 log = logging.getLogger("vigil")
 
 app = FastAPI(
     title="Vigil API",
     description="ETL Monitoring & Observability Platform",
     version="1.0.0",
+    dependencies=[Depends(default_rate_limit)],  # app-wide default limit
 )
-# One limiter for the whole app. Limits are per route (@limiter.limit in
-# routers/auth.py); there is no global default.
+# One limiter for the whole app: a default for every route, tighter per-route
+# limits on auth and expensive endpoints. Policy: docs/adr/0001-rate-limiting.md.
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 

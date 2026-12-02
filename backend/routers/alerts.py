@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -12,6 +14,7 @@ from permissions import SAMPLE_ALERT_PERMISSION, has_permission
 from routers.anomalies import scan_job
 from routers.auth import get_current_user, limiter
 
+log = logging.getLogger(__name__)
 router = APIRouter()
 
 # Sample-only senders (the demo guest) always alert this placeholder inbox, so
@@ -57,8 +60,11 @@ def trigger_alert(
     try:
         delivery = sender.send(recipient, req.job_name, anomalies)
     except AlertConfigError as exc:
+        log.error("alert not sent for job %s: %s", req.job_name, exc)
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Exception as exc:
+        # The recipient is personal data, so log the job only.
+        log.exception("alert delivery failed for job %s", req.job_name)
         raise HTTPException(status_code=502, detail="Email delivery failed") from exc
 
     db.add(AlertLog(
