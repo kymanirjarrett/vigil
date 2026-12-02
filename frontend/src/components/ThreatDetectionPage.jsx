@@ -16,7 +16,7 @@ function SeverityBadge({ severity }) {
   const s = SEVERITY_STYLES[severity] ?? { bg: "rgba(var(--slate-rgb), 0.15)", color: "var(--muted)", label: severity };
   return (
     <span style={{
-      fontSize: "0.62rem", padding: "2px 8px", borderRadius: "3px",
+      fontSize: "var(--fs-xs)", padding: "2px 8px", borderRadius: "3px",
       fontWeight: 700, background: s.bg, color: s.color,
       letterSpacing: "0.06em", whiteSpace: "nowrap",
     }}>
@@ -68,7 +68,7 @@ export default function ThreatDetectionPage() {
           { label: "Total Findings",    value: anomalies.length, color: "var(--text)" },
         ].map(card => (
           <div key={card.label} className="panel" style={{ flex: 1, padding: "var(--space-4) var(--space-5)" }}>
-            <div style={{ fontSize: "0.62rem", color: "var(--muted)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "0.4rem" }}>
+            <div style={{ fontSize: "var(--fs-xs)", color: "var(--muted)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "0.4rem" }}>
               {card.label}
             </div>
             <div style={{ fontSize: "1.6rem", fontWeight: 700, color: card.color, fontFamily: "var(--font-mono)" }}>
@@ -146,7 +146,7 @@ export default function ThreatDetectionPage() {
         </div>
 
         {!loading && data && (
-          <div style={{ padding: "0.6rem var(--space-5)", borderTop: "1px solid var(--border)", fontSize: "0.67rem", color: "var(--muted)", display: "flex", gap: "var(--space-4)" }}>
+          <div style={{ padding: "0.6rem var(--space-5)", borderTop: "1px solid var(--border)", fontSize: "var(--fs-xs)", color: "var(--muted)", display: "flex", gap: "var(--space-4)" }}>
             <span>Source: <span style={{ color: data.source === "live" ? "var(--accent)" : "var(--warn)" }}>{data.source}</span></span>
             <span>Window: {data.lookback_hours}h</span>
             {data.source === "sample" && <span style={{ color: "var(--warn)" }}>Sample data: engineered scenarios</span>}

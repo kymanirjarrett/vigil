@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useOutletContext } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useOutletContext, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { API } from "../api";
 import SummaryCards from "./SummaryCards";
@@ -10,11 +10,16 @@ import AnomalyBanner from "./AnomalyBanner";
 import AlertsPanel from "./AlertsPanel";
 import HistoryPanel from "./HistoryPanel";
 
+// Page order follows the job: what is wrong now (anomalies, totals), which job
+// (the table and its details), how it has been trending, then the history.
 export default function DashboardView() {
   const { user } = useOutletContext();
-  const [selectedJob, setSelectedJob] = useState(null);
+  const [params, setParams] = useSearchParams();
+  const selectedJob = params.get("job");
+  const [jobs, setJobs] = useState([]);
   const [summary, setSummary] = useState(null);
   const [summaryError, setSummaryError] = useState(false);
+  const detailHeading = useRef(null);
 
   // One request feeds the cards and every row's sparkline (no request per job).
   useEffect(() => {
@@ -25,31 +30,72 @@ export default function DashboardView() {
     return () => { cancelled = true; };
   }, []);
 
+  // Selection lives in the URL (?job=), so it can be linked, bookmarked and opened from Cmd K.
+  const selectJob = (name) => {
+    setParams(name && name !== selectedJob ? { job: name } : {});
+  };
+
+  const closeJob = () => {
+    const name = selectedJob;
+    setParams({});
+    // Return focus to the row the user came from.
+    requestAnimationFrame(() =>
+      [...document.querySelectorAll(".row-select")].find(b => b.dataset.job === name)?.focus());
+  };
+
+  // When a job is chosen (row, anomaly link, Cmd K or a shared URL), scroll its
+  // details into view and move focus there so keyboard users land on them.
+  useEffect(() => {
+    if (!selectedJob) return;
+    detailHeading.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    detailHeading.current?.focus({ preventScroll: true });
+  }, [selectedJob]);
+
+  // Escape closes the job details, unless a dialog (Cmd K) is open and handles it.
+  useEffect(() => {
+    if (!selectedJob) return;
+    const onKey = (e) => {
+      if (e.key === "Escape" && !document.querySelector("dialog[open]")) closeJob();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  });
+
   const healthByJob = Object.fromEntries((summary?.jobs ?? []).map(j => [j.name, j]));
+  const job = jobs.find(j => j.name === selectedJob);
 
   return (
     <>
       <div className="page-title">
-        <h1>Glue Job Monitor</h1>
-        <p>Select a job to inspect its run history</p>
+        <h1>Pipeline health</h1>
+        <p>Choose a job to see its runs and send an alert.</p>
       </div>
 
       <AnomalyBanner />
       <SummaryCards summary={summary} error={summaryError} />
-      <TrendChart />
       <JobsTable
-        onSelectJob={setSelectedJob}
+        onSelectJob={selectJob}
         selectedJob={selectedJob}
         health={healthByJob}
+        onLoaded={setJobs}
       />
 
       {selectedJob && (
-        <>
-          <JobRunsPanel jobName={selectedJob} onClose={() => setSelectedJob(null)} />
+        <section className="job-detail" aria-labelledby="job-detail-title">
+          <div className="job-detail-header">
+            <h2 id="job-detail-title" ref={detailHeading} tabIndex={-1}>{selectedJob}</h2>
+            {job && (
+              <p className="job-detail-meta">
+                Glue {job.glue_version} · {job.worker_type} · modified {new Date(job.last_modified).toLocaleDateString()}
+              </p>
+            )}
+          </div>
+          <JobRunsPanel jobName={selectedJob} onClose={closeJob} />
           <AlertsPanel jobName={selectedJob} user={user} />
-        </>
+        </section>
       )}
 
+      <TrendChart />
       <HistoryPanel />
     </>
   );

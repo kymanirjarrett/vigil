@@ -20,6 +20,7 @@ PERMISSIONS = {
     },
     "guest": {
         "jobs:read", "alerts:read", "anomalies:read", "security:read:sample",
+        "alerts:trigger:sample",
     },
 }
 
@@ -77,6 +78,7 @@ def require_permission(permission: str):
 
 
 SAMPLE_SECURITY_PERMISSION = "security:read:sample"
+SAMPLE_ALERT_PERMISSION = "alerts:trigger:sample"
 
 
 @dataclass(frozen=True)

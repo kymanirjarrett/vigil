@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import axios from "axios";
@@ -58,5 +58,30 @@ describe("LandingPage", () => {
     expect(html).toContain("Catch pipeline problems");
     expect(html).toContain("before your users do.");
     expect(html).toContain('role="tablist"');
+  });
+
+  it("reveals sections as they scroll into view, and hides nothing without the observer", () => {
+    const { unmount } = render(<MemoryRouter><LandingPage onLogin={vi.fn()} /></MemoryRouter>);
+    expect(document.documentElement.dataset.motion).toBeUndefined(); // jsdom has no IntersectionObserver
+    unmount();
+
+    let callback;
+    const observed = [];
+    window.IntersectionObserver = class {
+      constructor(cb) { callback = cb; }
+      observe(el) { observed.push(el); }
+      unobserve() {}
+      disconnect() {}
+    };
+    try {
+      render(<MemoryRouter><LandingPage onLogin={vi.fn()} /></MemoryRouter>);
+      expect(document.documentElement.dataset.motion).toBe("on");
+      expect(observed.length).toBeGreaterThan(0);
+      act(() => callback([{ isIntersecting: true, target: observed[0] }]));
+      expect(observed[0]).toHaveAttribute("data-revealed");
+      expect(observed[1]).not.toHaveAttribute("data-revealed");
+    } finally {
+      delete window.IntersectionObserver;
+    }
   });
 });

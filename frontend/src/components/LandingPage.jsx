@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import TryDemoButton from "./TryDemoButton";
 import SummaryCards from "./SummaryCards";
@@ -24,10 +24,8 @@ const PREVIEW_JOBS = [
 const STATUS_CLASS = { SUCCEEDED: "ok", FAILED: "err", RUNNING: "run" };
 
 const FEATURES = [
-  { key: "Monitor",  desc: "Every job's runs, durations and health score on one dashboard.", visual: "jobs" },
-  { key: "Detect",   desc: "Flags runs more than 2σ slower than the job's own history, and repeated failures.", visual: "sigma" },
+  { key: "Detect",   desc: "Flags runs more than two standard deviations slower than the job's own history, and repeated failures.", visual: "sigma" },
   { key: "Alert",    desc: "Email the on-call engineer the anomalies behind a job, with every send logged.", visual: "alert" },
-  { key: "Trend",    desc: "Seven- and thirty-day duration trends, with anomaly and alert counts per day.", visual: "trend" },
   { key: "Secure",   desc: "A security posture page for logins, lockouts and attack patterns.", visual: "posture" },
   { key: "Audit",    desc: "An append-only audit log, enforced by the database, not just by the app.", visual: "audit" },
 ];
@@ -61,7 +59,6 @@ const SECURITY = [
   { name: "Refresh-token reuse detection", desc: "A replayed refresh token revokes every session in its family." },
   { name: "Brute-force and credential-stuffing detection", desc: "Repeated failures lock an account; many accounts tried from one IP are flagged." },
   { name: "Row-level security", desc: "RLS is enabled on every Postgres table, in the migration that creates it." },
-  { name: "Append-only audit log", desc: "A database trigger rejects any UPDATE or DELETE on audit rows." },
 ];
 
 const RULE = `for i, run in enumerate(completed):
@@ -96,21 +93,24 @@ function JobRows({ jobs = PREVIEW_JOBS }) {
 }
 
 function TrendLine() {
-  // ml-feature-extraction's last week: flat, one spike, back to normal.
+  // Last 7 days, drawn at its real proportions: one job spikes yesterday, the other stays flat.
+  const days = [0, 1, 2, 3, 4, 5, 6].map(i => 20 + i * 100);
+  const spiky = [96, 94, 97, 95, 96, 22, 95];
+  const steady = [70, 72, 69, 71, 70, 72, 70];
+  const pts = (ys) => days.map((x, i) => `${x},${ys[i]}`).join(" ");
   return (
-    <svg className="preview-trend" viewBox="0 0 300 80" preserveAspectRatio="none" role="img"
-      aria-label="Seven-day duration trend with one spike">
-      <polyline points="0,62 50,60 100,63 150,8 200,61 250,64 300,62" fill="none" stroke="var(--warn)" strokeWidth="2" />
-      <polyline points="0,40 50,42 100,39 150,41 200,40 250,42 300,40" fill="none" stroke="var(--accent)" strokeWidth="2" />
-      <rect x="146" y="66" width="8" height="14" fill="var(--danger)" />
+    <svg className="preview-trend" viewBox="0 0 640 120" role="img"
+      aria-label="Seven-day duration trend: one job spikes yesterday, the other stays flat">
+      <line x1="0" x2="640" y1="110" y2="110" stroke="var(--border2)" strokeWidth="1" />
+      <polyline pathLength="1" points={pts(steady)} fill="none" stroke="var(--accent)" strokeWidth="2" strokeLinejoin="round" />
+      <polyline pathLength="1" points={pts(spiky)} fill="none" stroke="var(--warn)" strokeWidth="2" strokeLinejoin="round" />
+      <circle cx={days[5]} cy={spiky[5]} r="5" fill="var(--danger)" />
     </svg>
   );
 }
 
 function FeatureVisual({ kind }) {
   switch (kind) {
-    case "jobs":
-      return <JobRows jobs={PREVIEW_JOBS.slice(0, 2)} />;
     case "sigma":
       return <p className="feature-visual-stat"><span className="health-amber">31.3σ</span> above baseline</p>;
     case "alert":
@@ -119,8 +119,6 @@ function FeatureVisual({ kind }) {
           <span className="landing-terminal-status err">CRITICAL</span> 2 consecutive failed runs
         </div>
       );
-    case "trend":
-      return <TrendLine />;
     case "posture":
       return (
         <div className="feature-visual-bars" aria-hidden="true">
@@ -247,6 +245,23 @@ function PreviewTabs() {
   );
 }
 
+export function LogoMark() {
+  return (
+    <svg className="logo-mark" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+      <path d="M12 2 22 12 12 22 2 12Z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M12 8 16 12 12 16 8 12Z" fill="currentColor" />
+    </svg>
+  );
+}
+
+function ArrowIcon() {
+  return (
+    <svg className="cta-arrow" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+      <path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function Grain() {
   return (
     <svg className="landing-grain" aria-hidden="true" focusable="false">
@@ -261,23 +276,39 @@ function Grain() {
   );
 }
 
+// Sections fade up once as they scroll into view. Content is visible by default:
+// only once this runs (JS on, IntersectionObserver available) does CSS hide
+// unrevealed blocks, so crawlers and no-JS visitors always see everything.
+function useScrollReveal() {
+  useEffect(() => {
+    if (!("IntersectionObserver" in window)) return;
+    const root = document.documentElement;
+    root.dataset.motion = "on";
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) {
+          e.target.dataset.revealed = "";
+          io.unobserve(e.target);
+        }
+      }
+    }, { rootMargin: "0px 0px -10% 0px" });
+    document.querySelectorAll(".landing [data-reveal]").forEach(el => io.observe(el));
+    return () => { io.disconnect(); delete root.dataset.motion; };
+  }, []);
+}
+
 export default function LandingPage({ onLogin }) {
+  useScrollReveal();
   return (
     <div className="landing">
       <nav className="landing-nav" aria-label="Main">
         <div className="landing-logo">
-          <span className="logo-icon" aria-hidden="true">◈</span>
+          <LogoMark />
           <span className="logo-text">VIGIL</span>
         </div>
-        <div className="landing-nav-links">
-          <a href="#features">Features</a>
-          <a href="#catches">What it catches</a>
-          <a href="#security">Security</a>
-          <a href="#source">Source</a>
-        </div>
         <div className="landing-nav-actions">
+          <a href={REPO} className="landing-nav-link">GitHub</a>
           <Link to="/login" className="landing-btn-ghost">Log in</Link>
-          <TryDemoButton onLogin={onLogin} className="landing-btn-primary" />
         </div>
       </nav>
 
@@ -290,17 +321,19 @@ export default function LandingPage({ onLogin }) {
               before your users do.
             </h1>
             <p className="landing-subhead">
-              Vigil watches your ETL jobs with anomaly detection and alerting, and
-              guards the people using it with a security posture view and an
-              append-only audit log.
+              Vigil watches your AWS Glue jobs, flags runs that fail or slow down,
+              and alerts the on-call engineer before stale data reaches anyone downstream.
             </p>
             <div className="landing-ctas">
-              <TryDemoButton onLogin={onLogin} className="landing-btn-primary landing-btn-lg">
-                Try the demo →
+              <TryDemoButton onLogin={onLogin} className="landing-btn-primary landing-btn-lg landing-cta-delight">
+                <span className="cta-labels">
+                  <span>Try the demo</span>
+                  <span aria-hidden="true">Open the dashboard</span>
+                </span>
+                <ArrowIcon />
               </TryDemoButton>
               <Link to="/signup" className="landing-btn-ghost landing-btn-lg">Create an account</Link>
             </div>
-            <p className="landing-cta-hint">One click, read-only, runs on sample pipeline data.</p>
           </div>
 
           <div className="landing-hero-preview" aria-label="Dashboard preview" role="img">
@@ -318,11 +351,10 @@ export default function LandingPage({ onLogin }) {
         </section>
 
         <section className="landing-section" id="features">
-          <p className="landing-section-label">Features</p>
           <h2 className="landing-section-title">One place to see whether the pipeline is healthy</h2>
           <div className="landing-features-grid">
-            {FEATURES.map(f => (
-              <article key={f.key} className="landing-feature-card">
+            {FEATURES.map((f, i) => (
+              <article key={f.key} className="landing-feature-card" data-reveal style={{ "--i": i }}>
                 <h3 className="landing-feature-title">{f.key}</h3>
                 <p className="landing-feature-desc">{f.desc}</p>
                 <div className="landing-feature-visual"><FeatureVisual kind={f.visual} /></div>
@@ -332,11 +364,10 @@ export default function LandingPage({ onLogin }) {
         </section>
 
         <section className="landing-section" id="catches">
-          <p className="landing-section-label">What it catches</p>
           <h2 className="landing-section-title">Three jobs from the demo data, and what Vigil does with each</h2>
           <div className="landing-stories">
-            {STORIES.map(s => (
-              <article key={s.job} className="landing-story">
+            {STORIES.map((s, i) => (
+              <article key={s.job} className="landing-story" data-reveal style={{ "--i": i }}>
                 <p className={`landing-story-verdict health-${s.tone}`}>{s.verdict}</p>
                 <h3 className="landing-story-job">{s.job}</h3>
                 <p>{s.what}</p>
@@ -347,17 +378,15 @@ export default function LandingPage({ onLogin }) {
         </section>
 
         <section className="landing-section" id="preview">
-          <p className="landing-section-label">Inside the app</p>
           <h2 className="landing-section-title">What you see after you sign in</h2>
-          <PreviewTabs />
+          <div data-reveal><PreviewTabs /></div>
         </section>
 
         <section className="landing-section" id="security">
-          <p className="landing-section-label">Security</p>
           <h2 className="landing-section-title">Built like the data matters</h2>
           <ul className="landing-security-list">
-            {SECURITY.map(s => (
-              <li key={s.name}>
+            {SECURITY.map((s, i) => (
+              <li key={s.name} data-reveal style={{ "--i": i }}>
                 <h3>{s.name}</h3>
                 <p>{s.desc}</p>
               </li>
@@ -367,7 +396,6 @@ export default function LandingPage({ onLogin }) {
 
         <section className="landing-section landing-split">
           <div>
-            <p className="landing-section-label">The rule</p>
             <h2 className="landing-section-title">The spike check, in ten lines</h2>
             <p className="landing-section-body">
               A run is flagged when it takes more than two standard deviations longer than the
@@ -375,11 +403,10 @@ export default function LandingPage({ onLogin }) {
               a job with five runs could never be flagged, however slow the spike.
             </p>
           </div>
-          <pre className="landing-code"><code>{RULE}</code></pre>
+          <pre className="landing-code" data-reveal><code>{RULE}</code></pre>
         </section>
 
         <section className="landing-section" id="source">
-          <p className="landing-section-label">View the source</p>
           <h2 className="landing-section-title">Open source, tested on every push</h2>
           <p className="landing-section-body">
             FastAPI and Postgres on the backend, React on the frontend. Backend and frontend
@@ -397,16 +424,17 @@ export default function LandingPage({ onLogin }) {
         </section>
 
         <section className="landing-cta-band">
-          <h2 className="landing-cta-band-title">Catch pipeline problems before your users do.</h2>
+          <h2 className="landing-cta-band-title">Open the demo. No signup, no AWS account.</h2>
+          <p className="landing-section-body">Four sample jobs, two real anomalies and one failure Vigil chooses to ignore.</p>
           <TryDemoButton onLogin={onLogin} className="landing-btn-primary landing-btn-lg">
-            Try the demo →
+            Try the demo
           </TryDemoButton>
         </section>
       </main>
 
       <footer className="landing-footer">
         <div className="landing-footer-logo">
-          <span className="logo-icon" aria-hidden="true">◈</span>
+          <LogoMark />
           <span className="logo-text">VIGIL</span>
           <span className="landing-footer-tagline">ETL Observability Platform</span>
         </div>
@@ -415,7 +443,6 @@ export default function LandingPage({ onLogin }) {
           <Link to="/login">Log in</Link>
           <Link to="/signup">Sign up</Link>
         </div>
-        <p className="landing-footer-copy">Vigil. Built by Kymani Jarrett.</p>
       </footer>
     </div>
   );

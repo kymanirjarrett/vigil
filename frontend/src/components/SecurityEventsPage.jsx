@@ -79,7 +79,7 @@ export default function SecurityEventsPage() {
             { label: "Total Events", value: total, color: "var(--text)" },
           ].map(card => (
             <div key={card.label} className="panel" style={{ flex: 1, padding: "var(--space-4) var(--space-5)" }}>
-              <div style={{ fontSize: "0.62rem", color: "var(--muted)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "0.4rem" }}>
+              <div style={{ fontSize: "var(--fs-xs)", color: "var(--muted)", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "0.4rem" }}>
                 {card.label}
               </div>
               <div style={{ fontSize: "1.6rem", fontWeight: 700, color: card.color, fontFamily: "var(--font-mono)" }}>
