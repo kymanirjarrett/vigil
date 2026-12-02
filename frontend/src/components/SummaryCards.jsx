@@ -1,3 +1,5 @@
+import { CardsSkeleton } from "./Skeleton";
+
 function lastAlertText(alert) {
   if (!alert) return { value: "None yet", detail: "No alerts sent" };
   return {
@@ -11,7 +13,7 @@ export default function SummaryCards({ summary, error }) {
   if (error) {
     return <div className="panel state-msg" style={{ color: "var(--danger)" }}>Failed to load the summary.</div>;
   }
-  if (!summary) return <div className="panel state-msg">Loading summary...</div>;
+  if (!summary) return <CardsSkeleton label="Loading summary" />;
 
   const { totals } = summary;
   const alert = lastAlertText(totals.last_alert);

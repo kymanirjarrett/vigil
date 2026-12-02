@@ -3,6 +3,7 @@ import axios from "axios";
 import { API } from "../api";
 import Tooltip from "./Tooltip";
 import Icon from "./Icon";
+import { TableSkeleton } from "./Skeleton";
 
 const TABS = { ANOMALIES: "anomalies", ALERTS: "alerts" };
 
@@ -134,7 +135,7 @@ export default function HistoryPanel() {
       </div>
 
       <div className="table-wrap" id="history-body" hidden={!open}>
-        {loading && <div className="state-msg">Loading history...</div>}
+        {loading && <TableSkeleton label="Loading history" rows={5} cols={5} />}
         {error && (
           <div className="state-msg" style={{ color: "var(--danger)" }}>
             {error}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { API } from "../api";
+import { ChartSkeleton } from "./Skeleton";
 import {
   ComposedChart, Line, Bar,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend,
@@ -66,7 +67,7 @@ export default function TrendChart() {
         {current?.error && (
           <div className="state-msg" style={{ color: "var(--danger)" }}>Failed to load trends.</div>
         )}
-        {!current && <div className="state-msg">Loading trends...</div>}
+        {!current && <ChartSkeleton label="Loading trends" height={240} />}
         {trends && (
           <ResponsiveContainer width="100%" height={240}>
             <ComposedChart data={trends.series} style={CHART_STYLE}>

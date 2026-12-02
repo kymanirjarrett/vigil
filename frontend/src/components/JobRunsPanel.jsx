@@ -3,6 +3,7 @@ import axios from "axios";
 import { API } from "../api";
 import Icon from "./Icon";
 import HintTooltip from "./Tooltip";
+import { TableSkeleton } from "./Skeleton";
 import {
   BarChart,
   Bar,
@@ -173,7 +174,7 @@ export default function JobRunsPanel({ jobName, onClose }) {
 
       {/* Runs table */}
       <div className="table-wrap">
-        {loading && <div className="state-msg">Loading runs...</div>}
+        {loading && <TableSkeleton label="Loading runs" rows={6} cols={6} />}
         {error && (
           <div className="state-msg" style={{ color: "var(--danger)" }}>
             {error}

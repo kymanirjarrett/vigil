@@ -371,6 +371,26 @@ tbody tr.selected td { color: var(--accent); }
 .alert-no_anomalies { color: var(--info); }
 .alert-error { color: var(--danger); }
 
+/* ── Skeleton loading ── */
+.skeleton {
+  display: block;
+  border-radius: 6px;
+  background: rgba(var(--white-rgb), 0.06);
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
+}
+@keyframes skeleton-pulse { 50% { opacity: 0.45; } }
+.skeleton-gap { margin-top: var(--space-3); }
+.skeleton-table { padding: var(--space-2) var(--space-5); }
+.skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: 44px;
+  border-bottom: 1px solid var(--border);
+}
+.skeleton-row:last-child { border-bottom: none; }
+.skeleton-chart { padding: var(--space-2) var(--space-3); }
+
 /* ── Selected job ── */
 .job-detail { margin-bottom: var(--space-6); scroll-margin-top: var(--space-4); }
 .job-detail-header { margin-bottom: var(--space-3); }
