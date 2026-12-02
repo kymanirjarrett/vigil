@@ -32,3 +32,29 @@ describe("refresh interceptor", () => {
     expect(refreshCalls()).toHaveLength(1);
   });
 });
+
+describe("refresh across tabs", () => {
+  it("reuses a token another tab already rotated instead of refreshing again", async () => {
+    localStorage.setItem("vigil_refresh_token", "refresh-old");
+    // Another tab holds the lock, rotates the token, then releases it to us.
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      locks: {
+        request: async (_name, callback) => {
+          localStorage.setItem("vigil_refresh_token", "refresh-new");
+          localStorage.setItem("vigil_token", "access-new");
+          return callback();
+        },
+      },
+    });
+    try {
+      const onRejected = await rejected();
+      const err = { response: { status: 401 }, config: { url: "http://api/api/v1/glue/jobs", headers: {} } };
+      await onRejected(err).catch(() => {}); // the retry itself isn't mocked
+      expect(refreshCalls()).toHaveLength(0);
+      expect(err.config.headers.Authorization).toBe("Bearer access-new");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

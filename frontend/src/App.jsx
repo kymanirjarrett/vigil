@@ -65,6 +65,21 @@ const auth = {
 };
 const SIGN_IN_PATHS = ["/auth/refresh", "/auth/login", "/auth/signup", "/auth/guest", "/auth/totp/verify-login"];
 let isRefreshing = false;
+
+// Refresh tokens are single-use: if two tabs refresh with the same one, the server
+// sees reuse and revokes the whole session family. A Web Lock lets one tab refresh
+// at a time; a tab that waited finds the token already rotated and reuses it.
+async function refreshAcrossTabs(storedRefresh) {
+  const refresh = async () => {
+    const current = localStorage.getItem("vigil_refresh_token");
+    if (current && current !== storedRefresh) {
+      return { access_token: localStorage.getItem("vigil_token"), refresh_token: current };
+    }
+    const res = await axios.post(`${API}/api/v1/auth/refresh`, { refresh_token: storedRefresh });
+    return res.data;
+  };
+  return navigator.locks ? navigator.locks.request("vigil-refresh", refresh) : refresh();
+}
 let failedQueue  = [];
 
 const processQueue = (err, newToken = null) => {
@@ -110,8 +125,7 @@ axios.interceptors.response.use(
     original._retry = true;
     isRefreshing    = true;
     try {
-      const res = await axios.post(`${API}/api/v1/auth/refresh`, { refresh_token: storedRefresh });
-      const { access_token, refresh_token: newRefresh } = res.data;
+      const { access_token, refresh_token: newRefresh } = await refreshAcrossTabs(storedRefresh);
       localStorage.setItem("vigil_token", access_token);
       localStorage.setItem("vigil_refresh_token", newRefresh);
       axios.defaults.headers.common["Authorization"] = `Bearer ${access_token}`;
