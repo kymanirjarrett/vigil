@@ -20,7 +20,7 @@ export default function Sparkline({ values, band = "green" }) {
       role="img"
       aria-label={`Last ${values.length} run durations: ${values.map(v => `${v}s`).join(", ")}`}
     >
-      <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <polyline pathLength="1" points={points} fill="none" stroke="currentColor" strokeWidth="1.5" />
     </svg>
   );
 }

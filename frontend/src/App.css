@@ -622,7 +622,7 @@ tbody tr.selected td { color: var(--accent); }
   overflow: clip; /* the preview bleeds right; never scroll sideways */
   display: grid;
   gap: var(--space-12);
-  padding: var(--space-20) 0 var(--space-20) var(--gutter);
+  padding: var(--space-20) var(--gutter);
 }
 .landing-grain {
   position: absolute;
@@ -635,7 +635,7 @@ tbody tr.selected td { color: var(--accent); }
   opacity: 0.12;
   mask-image: radial-gradient(70% 80% at 30% 40%, #000, transparent);
 }
-.landing-hero-inner { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; padding-right: var(--gutter); }
+.landing-hero-inner { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
 .landing-headline {
   font-family: var(--font-display);
   font-size: clamp(2.25rem, 3.2vw + 1rem, 4rem);
@@ -652,23 +652,19 @@ tbody tr.selected td { color: var(--accent); }
   max-width: 40ch;
 }
 .landing-ctas { display: flex; gap: var(--space-4); flex-wrap: wrap; }
-.landing-cta-hint { font-size: var(--fs-sm); color: var(--muted); }
 
 .landing-hero-preview { min-width: 0; }
 .preview-window {
-  /* Always wider than the space to its right, so it runs off the edge at every width. */
-  width: max(1120px, calc(100vw - var(--gutter) + 6rem));
+  width: 100%;
   background: var(--surface);
   border: 1px solid var(--border2);
-  border-right: none;
-  border-radius: 8px 0 0 8px;
+  border-radius: 8px;
   padding: var(--space-5);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 .preview-window .summary-cards { margin-bottom: 0; grid-template-columns: repeat(4, 1fr); }
-.preview-window > * { max-width: 68rem; } /* the frame bleeds; its contents keep app density */
 .preview-window .summary-card-value { font-size: var(--fs-2xl); }
 .preview-panel-box {
   border: 1px solid var(--border);
@@ -898,7 +894,61 @@ tbody tr.selected td { color: var(--accent); }
   transition: color 0.15s;
 }
 .landing-footer-links a:hover { color: var(--text); }
-.landing-footer-copy { font-size: var(--fs-sm); color: var(--muted); width: 100%; }
+
+/* ── Motion ──
+   One family of easing (expo out) and short distances. Everything starts from its
+   final, visible state; the global prefers-reduced-motion rule collapses it all. */
+@keyframes landing-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes landing-draw { to { stroke-dashoffset: 0; } }
+@keyframes landing-pop  { from { opacity: 0; transform: scale(0.4); } }
+@keyframes landing-fade { from { opacity: 0; } }
+
+.landing-hero-inner > * { animation: landing-rise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.landing-hero-inner > :nth-child(2) { animation-delay: 0.08s; }
+.landing-hero-inner > :nth-child(3) { animation-delay: 0.16s; }
+.landing-hero-preview { animation: landing-rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.28s both; }
+
+/* The hero trend and sparklines draw themselves once the preview has landed. */
+.landing-hero-preview .preview-trend polyline,
+.landing-hero-preview .sparkline polyline {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: landing-draw 1.3s cubic-bezier(0.65, 0, 0.35, 1) 0.7s forwards;
+}
+.landing-hero-preview .sparkline polyline { animation-duration: 0.9s; animation-delay: 1s; }
+.landing-hero-preview .preview-trend circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: landing-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) 1.75s both;
+}
+
+/* Scroll reveal: only hides content once JS has confirmed it can reveal it. */
+[data-reveal] {
+  transition: opacity 0.6s ease-out, transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--i, 0) * 70ms);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion] [data-reveal]:not([data-revealed]) { opacity: 0; transform: translateY(18px); }
+  [data-motion] [data-reveal]:not([data-revealed]) .feature-visual-bars span { transform: scaleY(0.15); }
+}
+@media print { [data-reveal] { opacity: 1 !important; transform: none !important; } }
+.feature-visual-bars span { transform-origin: bottom; transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+.feature-visual-bars span:nth-child(2) { transition-delay: 0.05s; }
+.feature-visual-bars span:nth-child(3) { transition-delay: 0.1s; }
+.feature-visual-bars span:nth-child(4) { transition-delay: 0.15s; }
+.feature-visual-bars span:nth-child(5) { transition-delay: 0.2s; }
+.feature-visual-bars span:nth-child(6) { transition-delay: 0.25s; }
+
+/* Switching preview tabs fades the new panel in. */
+.preview-panel:not([hidden]) { animation: landing-fade 0.25s ease-out; }
+
+@media (hover: hover) and (pointer: fine) {
+  /* After the reveal has played, hover gets its own quick timing and no stagger. */
+  .landing-feature-card:not([data-reveal]),
+  .landing-feature-card[data-revealed] { transition: border-color 0.2s, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+  .landing-feature-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+  .landing-btn-ghost, .landing-nav-link { transition: color 0.15s, border-color 0.15s; }
+}
 
 /* ── Responsive ── */
 @media (max-width: 1000px) {
@@ -909,7 +959,10 @@ tbody tr.selected td { color: var(--accent); }
 @media (max-width: 640px) {
   .landing-section, .landing-cta-band { padding-block: var(--space-12); }
   .landing-hero { padding-block: var(--space-12); }
-  .preview-window { width: 640px; } /* two cards readable, the rest runs off the edge */
+  /* Phones: the preview shows its cards 2x2 and the trend, no sideways scrolling. */
+  .preview-window { min-width: 0; padding: var(--space-3); }
+  .preview-window .summary-cards { grid-template-columns: repeat(2, 1fr); gap: var(--space-2); }
+  .preview-window .preview-panel-box:last-child { display: none; }
   .landing-features-grid, .landing-stories, .landing-security-list { grid-template-columns: 1fr; }
   .landing-footer { flex-direction: column; align-items: flex-start; }
 }
