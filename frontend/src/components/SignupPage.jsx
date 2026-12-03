@@ -51,9 +51,10 @@ export default function SignupPage({ onLogin }) {
         <p className="login-sub">Create your analyst account</p>
 
         <div className="login-field">
-          <label className="login-label">Email</label>
+          <label className="login-label" htmlFor="signup-email">Email</label>
           <input
-            className="login-input"
+            id="signup-email"
+          className="login-input"
             type="email"
             autoComplete="email"
             value={email}
@@ -63,9 +64,10 @@ export default function SignupPage({ onLogin }) {
         </div>
 
         <div className="login-field">
-          <label className="login-label">Password</label>
+          <label className="login-label" htmlFor="signup-password">Password</label>
           <input
-            className="login-input"
+            id="signup-password"
+          className="login-input"
             type="password"
             autoComplete="new-password"
             value={password}
@@ -75,9 +77,10 @@ export default function SignupPage({ onLogin }) {
         </div>
 
         <div className="login-field">
-          <label className="login-label">Confirm Password</label>
+          <label className="login-label" htmlFor="signup-confirm">Confirm Password</label>
           <input
-            className="login-input"
+            id="signup-confirm"
+          className="login-input"
             type="password"
             autoComplete="new-password"
             value={confirm}

@@ -1,14 +1,18 @@
 import hashlib
+import logging
 import os
 import secrets
 import uuid as uuid_lib
 from datetime import UTC, datetime, timedelta
 
+import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
-from jose import JWTError, jwt
-from pydantic import BaseModel
+from jwt import PyJWTError as JWTError
+from limits import parse
+from pydantic import BaseModel, Field
 from slowapi import Limiter
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from audit import client_ip, log_action
@@ -18,15 +22,59 @@ from models import AuthEvent, RefreshToken, User
 from passwords import MAX_PASSWORD_BYTES, hash_password, verify_password
 
 router = APIRouter()
-limiter = Limiter(key_func=client_ip)  # per real client, not per Render proxy
+# Per real client, not per Render proxy. Policy: docs/adr/0001-rate-limiting.md.
+limiter = Limiter(key_func=client_ip)
+DEFAULT_LIMIT = parse(os.getenv("API_RATE_LIMIT", "120/minute"))
+
+
+def default_rate_limit(request: Request) -> None:
+    """App-wide limit, applied as a global dependency. SlowAPI's middleware can't
+    see routes inside FastAPI's included routers, so it would exempt everything.
+    Shares the limiter's storage, so limiter.reset() clears it too."""
+    if not limiter.enabled or request.url.path == "/health":  # uptime monitors
+        return
+    if not limiter._limiter.hit(DEFAULT_LIMIT, "default", client_ip(request)):
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                            detail=f"Rate limit exceeded: {DEFAULT_LIMIT}")
 
 ALGORITHM                   = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "15"))
 REFRESH_TOKEN_EXPIRE_DAYS   = int(os.getenv("REFRESH_TOKEN_EXPIRE_DAYS",   "7"))
 MAX_LOGIN_ATTEMPTS          = int(os.getenv("MAX_LOGIN_ATTEMPTS",           "5"))
 LOCKOUT_MINUTES             = int(os.getenv("LOCKOUT_MINUTES",              "15"))
+# Admins get a short lockout: long enough to slow guessing, short enough that an
+# attacker can't keep the only admins out for long.
+ADMIN_LOCKOUT_MINUTES       = int(os.getenv("ADMIN_LOCKOUT_MINUTES",        "1"))
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
+
+# Checked against when the email has no account, so a miss costs the same bcrypt time.
+_DUMMY_HASH = hash_password("no-account-has-this-password")
+
+# Failed passwords and failed 2FA codes count toward the same lockout.
+FAILURE_EVENTS = ("login_failure", "login_failure_2fa")
+
+
+def lock_if_too_many_failures(db: Session, request: Request, user: User, now: datetime) -> None:
+    """Lock the account after MAX_LOGIN_ATTEMPTS failures in the window. Admins get
+    ADMIN_LOCKOUT_MINUTES; the shared guest is exempt so one visitor cannot lock it
+    for everyone. All of them also sit behind the per-IP rate limits."""
+    if is_guest(user):
+        return
+    window_start  = now - timedelta(minutes=LOCKOUT_MINUTES)
+    failure_count = db.query(AuthEvent).filter(
+        AuthEvent.email      == user.email,
+        AuthEvent.event_type.in_(FAILURE_EVENTS),
+        AuthEvent.created_at >= window_start,
+    ).count()
+    if failure_count >= MAX_LOGIN_ATTEMPTS:
+        minutes = ADMIN_LOCKOUT_MINUTES if user.role == "admin" else LOCKOUT_MINUTES
+        user.locked_until = now + timedelta(minutes=minutes)
+        db.commit()
+        log_action(db, "user.locked", request, user=user, resource_type="user", resource_id=str(user.id))
+
+
+MIN_SECRET_BYTES = 32  # HS256 needs a key at least as long as its hash (RFC 7518 3.2)
 
 
 def _secret_key() -> str:
@@ -34,6 +82,17 @@ def _secret_key() -> str:
     if not key:
         raise RuntimeError("VIGIL_JWT_SECRET is not set in .env")
     return key
+
+
+def check_secret_strength() -> None:
+    """Warn at startup if the signing key is short enough to brute-force offline.
+    shortcut: warns instead of refusing to boot, so an existing short production
+    secret can't take the API down on deploy; make it fatal once the secret is rotated."""
+    key = os.getenv("VIGIL_JWT_SECRET", "")
+    if 0 < len(key.encode()) < MIN_SECRET_BYTES:
+        logging.getLogger("vigil").error(
+            "VIGIL_JWT_SECRET is %d bytes; use at least %d (openssl rand -hex 32)",
+            len(key.encode()), MIN_SECRET_BYTES)
 
 
 def _normalize_email(email: str) -> str:
@@ -126,9 +185,11 @@ def get_current_user(
         headers={"WWW-Authenticate": "Bearer"},
     )
     try:
-        payload    = jwt.decode(token, _secret_key(), algorithms=[ALGORITHM])
+        payload    = jwt.decode(token, _secret_key(), algorithms=[ALGORITHM],
+                                options={"require": ["exp", "sub"]})
         user_id_str: str = payload.get("sub")
-        if not user_id_str:
+        # The pre-2FA token is signed with the same key; it must never pass as an access token.
+        if not user_id_str or payload.get("stage"):
             raise credentials_exc
         user_id = uuid_lib.UUID(user_id_str)
     except (JWTError, ValueError):
@@ -153,14 +214,45 @@ def require_account_manage(
 
 # ── Request bodies ────────────────────────────────────────────────────────────
 
+EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+
+
 class LoginRequest(BaseModel):
-    email: str
-    password: str
+    email: str = Field(max_length=254)
+    password: str = Field(max_length=1024)
 
 
 class SignupRequest(BaseModel):
+    email: str = Field(max_length=254, pattern=EMAIL_PATTERN)
+    password: str = Field(max_length=1024)
+
+
+# ── Responses ─────────────────────────────────────────────────────────────────
+# Declared so the OpenAPI schema documents them, and so a field added to a
+# returned dict by mistake (a hash, a secret) is dropped instead of sent.
+
+class UserOut(BaseModel):
+    id: str
     email: str
-    password: str
+    role: str
+
+
+class MeOut(UserOut):
+    created_at: str | None
+    last_login_at: str | None
+
+
+class SessionOut(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: str
+    user: UserOut
+
+
+class RefreshOut(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: str
 
 
 class LogoutRequest(BaseModel):
@@ -173,7 +265,8 @@ class RefreshRequest(BaseModel):
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
 
-@router.post("/signup", status_code=201)
+@router.post("/signup", status_code=201, response_model=SessionOut)
+@limiter.limit("5/minute")
 def signup(req: SignupRequest, request: Request, db: Session = Depends(get_db)):
     if len(req.password) < 8:
         raise HTTPException(status_code=400, detail="Password must be at least 8 characters")
@@ -191,7 +284,11 @@ def signup(req: SignupRequest, request: Request, db: Session = Depends(get_db)):
         role          = "analyst",
     )
     db.add(user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:  # a concurrent signup took the email between the check and here
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Email already registered") from None
     db.refresh(user)
 
     _record_auth_event(db, request, "signup", email, user)
@@ -209,30 +306,24 @@ def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
 
     now = datetime.now(UTC)
 
-    # Check lockout before password verification
-    if user and user.locked_until and user.locked_until > now:
+    # Every failure looks the same from outside (same status, same message, a bcrypt
+    # check each time), so responses don't reveal which emails have accounts or
+    # which accounts are locked.
+    locked   = bool(user and user.locked_until and user.locked_until > now)
+    password_ok = verify_password(req.password, user.password_hash if user else _DUMMY_HASH)
+
+    if locked:
         _record_auth_event(db, request, "login_failure", email, user)
         raise HTTPException(
-            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail="Too many login attempts, please try again later",
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password",
+            headers={"WWW-Authenticate": "Bearer"},
         )
 
-    if not user or is_guest(user) or not verify_password(req.password, user.password_hash):
+    if not user or is_guest(user) or not password_ok:
         _record_auth_event(db, request, "login_failure", email, user)
-
-        # Admins are exempt so they cannot be locked out; the shared guest is
-        # exempt so one visitor cannot lock it for everyone.
-        if user and user.role != "admin" and not is_guest(user):
-            window_start  = now - timedelta(minutes=LOCKOUT_MINUTES)
-            failure_count = db.query(AuthEvent).filter(
-                AuthEvent.email      == email,
-                AuthEvent.event_type == "login_failure",
-                AuthEvent.created_at >= window_start,
-            ).count()
-            if failure_count >= MAX_LOGIN_ATTEMPTS:
-                user.locked_until = now + timedelta(minutes=LOCKOUT_MINUTES)
-                db.commit()
-                log_action(db, "user.locked", request, user=user, resource_type="user", resource_id=str(user.id))
+        if user:
+            lock_if_too_many_failures(db, request, user, now)
 
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -259,7 +350,7 @@ def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
     return issue_session(db, user, request)
 
 
-@router.post("/guest")
+@router.post("/guest", response_model=SessionOut)
 @limiter.limit("10/minute")
 def guest_login(request: Request, db: Session = Depends(get_db)):
     """One-click demo access: normal tokens for the shared read-only guest."""
@@ -275,7 +366,8 @@ def guest_login(request: Request, db: Session = Depends(get_db)):
     return issue_session(db, user, request)
 
 
-@router.post("/refresh")
+@router.post("/refresh", response_model=RefreshOut)
+@limiter.limit("30/minute")
 def refresh_token(req: RefreshRequest, request: Request, db: Session = Depends(get_db)):
     token_hash = _hash_token(req.refresh_token)
     record     = db.query(RefreshToken).filter(RefreshToken.token_hash == token_hash).first()
@@ -303,10 +395,21 @@ def refresh_token(req: RefreshRequest, request: Request, db: Session = Depends(g
     if not user:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found")
 
-    # Rotate: revoke old, issue new in same family
-    record.is_revoked = True
-    record.revoked_at = now
+    # Rotate: claim the token atomically, so two concurrent refreshes with the same
+    # token can't both pass the is_revoked check above. The loser is treated as reuse.
+    claimed = db.query(RefreshToken).filter(
+        RefreshToken.id == record.id, ~RefreshToken.is_revoked,
+    ).update({"is_revoked": True, "revoked_at": now}, synchronize_session=False)
     db.commit()
+    if claimed == 0:
+        db.query(RefreshToken).filter(RefreshToken.family_id == record.family_id).update(
+            {"is_revoked": True, "revoked_at": now}
+        )
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Token reuse detected — all sessions revoked for security",
+        )
 
     new_access      = create_access_token(user)
     new_refresh_raw, _ = _issue_refresh_token(db, user, request, family_id=record.family_id)
@@ -403,7 +506,7 @@ def revoke_session(
     return {"message": "Session revoked"}
 
 
-@router.get("/me")
+@router.get("/me", response_model=MeOut)
 def me(current_user: User = Depends(get_current_user)):
     return {
         **_user_dict(current_user),

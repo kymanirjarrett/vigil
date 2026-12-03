@@ -71,8 +71,11 @@ def test_locks_after_threshold_then_unlocks_after_cooldown(client, make_user, db
     for _ in range(5):
         assert login(client, user.email, "wrong-password").status_code == 401
 
-    # Locked: even the right password is refused.
-    assert login(client, user.email).status_code == 429
+    # Locked: even the right password is refused, with the same answer as a wrong
+    # one, so a lock doesn't reveal that the account exists.
+    locked = login(client, user.email)
+    assert locked.status_code == 401
+    assert locked.json()["detail"] == "Invalid email or password"
     db.refresh(user)
     assert user.locked_until > datetime.now(UTC)
 
@@ -91,11 +94,21 @@ def test_below_threshold_does_not_lock(client, make_user):
     assert login(client, user.email).status_code == 200
 
 
-def test_admins_are_never_locked_out(client, make_user):
+def test_admins_get_only_a_short_lockout(client, make_user, db):
     admin = make_user("admin")
-    for _ in range(6):
+    for _ in range(5):
         login(client, admin.email, "wrong-password")
-    assert login(client, admin.email).status_code == 200
+    db.refresh(admin)
+    remaining = admin.locked_until - datetime.now(UTC)
+    assert timedelta(0) < remaining <= timedelta(minutes=1)
+
+
+def test_unknown_and_wrong_password_answer_the_same(client, make_user):
+    user = make_user("analyst")
+    unknown = login(client, "nobody@example.com", "wrong-password")
+    wrong = login(client, user.email, "wrong-password")
+    assert unknown.status_code == wrong.status_code == 401
+    assert unknown.json() == wrong.json()
 
 
 def test_login_rate_limit_returns_429(client, make_user):

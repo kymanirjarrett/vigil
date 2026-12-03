@@ -4,8 +4,7 @@ from sqlalchemy.orm import Session
 from data_sources import DataProvider, get_data_provider
 from database import get_db
 from models import AlertLog, User
-from permissions import has_permission
-from routers.auth import get_current_user
+from permissions import has_permission, require_permission
 
 router = APIRouter()
 
@@ -16,7 +15,7 @@ def mask_email(email: str) -> str:
     return f"{local[:1]}***@{domain}" if domain else "***"
 
 
-@router.get("/anomalies")
+@router.get("/anomalies", dependencies=[Depends(require_permission("anomalies:read"))])
 def get_anomaly_history(
     limit: int = Query(50, ge=1, le=200),
     provider: DataProvider = Depends(get_data_provider),
@@ -29,7 +28,7 @@ def get_anomaly_history(
 @router.get("/alerts")
 def get_alert_history(
     limit: int = Query(50, ge=1, le=200),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_permission("alerts:read")),
     db: Session = Depends(get_db),
 ):
     # Recipients are other people's addresses; only user admins see them in full.

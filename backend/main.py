@@ -1,3 +1,4 @@
+import logging
 import os
 
 from fastapi import Depends, FastAPI, Request
@@ -8,6 +9,8 @@ from slowapi.errors import RateLimitExceeded
 
 import settings  # noqa: F401  (validates DATA_SOURCE at startup)
 from data_sources import DataSourceError, JobNotFoundError
+from logging_config import configure_logging
+from permissions import require_permission
 from routers import (
     admin,
     alerts,
@@ -22,19 +25,29 @@ from routers import (
     security,
     totp,
 )
-from routers.auth import get_current_user, limiter
+from routers.auth import (
+    check_secret_strength,
+    default_rate_limit,
+    get_current_user,
+    limiter,
+)
 
 # Schema is owned by Alembic and applied by start.sh before the server boots.
 # Do not call Base.metadata.create_all() here: it creates tables without RLS,
 # policies, or seed data, and it cannot add columns to existing tables.
 
+configure_logging()
+log = logging.getLogger("vigil")
+check_secret_strength()
+
 app = FastAPI(
     title="Vigil API",
     description="ETL Monitoring & Observability Platform",
     version="1.0.0",
+    dependencies=[Depends(default_rate_limit)],  # app-wide default limit
 )
-# One limiter for the whole app. Limits are per route (@limiter.limit in
-# routers/auth.py); there is no global default.
+# One limiter for the whole app: a default for every route, tighter per-route
+# limits on auth and expensive endpoints. Policy: docs/adr/0001-rate-limiting.md.
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
@@ -46,7 +59,9 @@ def _job_not_found(_: Request, exc: JobNotFoundError):
 
 @app.exception_handler(DataSourceError)
 def _data_source_error(_: Request, exc: DataSourceError):
-    return JSONResponse(status_code=502, content={"detail": f"Data source error: {exc}"})
+    # The upstream message can name buckets, tables and accounts: log it, return a summary.
+    log.error("data source error: %s", exc)
+    return JSONResponse(status_code=502, content={"detail": "The pipeline data source is unavailable."})
 
 _origins = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",")
 app.add_middleware(
@@ -64,8 +79,11 @@ app.include_router(totp.router,  prefix="/api/v1/auth", tags=["TOTP"])
 
 # Protected — all routes require a valid Bearer token
 _auth = [Depends(get_current_user)]
-app.include_router(glue.router,      prefix="/api/v1/glue",      tags=["Glue"],      dependencies=_auth)
-app.include_router(anomalies.router, prefix="/api/v1/anomalies", tags=["Anomalies"], dependencies=_auth)
+# The read permissions are real: revoking one on the Permissions page blocks the routes.
+app.include_router(glue.router,      prefix="/api/v1/glue",      tags=["Glue"],
+                   dependencies=[Depends(require_permission("jobs:read"))])
+app.include_router(anomalies.router, prefix="/api/v1/anomalies", tags=["Anomalies"],
+                   dependencies=[Depends(require_permission("anomalies:read"))])
 app.include_router(alerts.router,    prefix="/api/v1/alerts",    tags=["Alerts"],    dependencies=_auth)
 app.include_router(history.router,   prefix="/api/v1/history",   tags=["History"],   dependencies=_auth)
 app.include_router(audit.router,      prefix="/api/v1/audit",       tags=["Audit"],       dependencies=_auth)

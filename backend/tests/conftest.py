@@ -36,7 +36,7 @@ for _var in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN",
              "SENDGRID_API_KEY", "ALERT_SENDER_EMAIL"):
     os.environ.pop(_var, None)
 os.environ["DATABASE_URL"]     = _test_db
-os.environ["VIGIL_JWT_SECRET"] = "test-secret-not-for-production"
+os.environ["VIGIL_JWT_SECRET"] = "test-secret-not-for-production-0123456789"  # 32+ bytes, as HS256 needs
 os.environ["DATA_SOURCE"]      = "seed"
 
 from alembic import command  # noqa: E402

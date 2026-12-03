@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import { API } from "../api";
@@ -58,14 +58,15 @@ export default function DashboardView() {
   }, [selectedJob]);
 
   // Escape closes the job details, unless a dialog (Cmd K) is open and handles it.
+  // useEffectEvent reads the latest closeJob without re-subscribing every render.
+  const onEscape = useEffectEvent((e) => {
+    if (e.key === "Escape" && !document.querySelector("dialog[open]")) closeJob();
+  });
   useEffect(() => {
     if (!selectedJob) return;
-    const onKey = (e) => {
-      if (e.key === "Escape" && !document.querySelector("dialog[open]")) closeJob();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  });
+    document.addEventListener("keydown", onEscape);
+    return () => document.removeEventListener("keydown", onEscape);
+  }, [selectedJob]);
 
   const healthByJob = Object.fromEntries((summary?.jobs ?? []).map(j => [j.name, j]));
   const job = jobs.find(j => j.name === selectedJob);

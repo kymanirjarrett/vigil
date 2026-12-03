@@ -29,19 +29,35 @@ def get_job_anomalies(job_name: str, provider: DataProvider = Depends(get_data_p
     }
 
 
+def _scan_all(provider: DataProvider) -> tuple[list, list]:
+    jobs = provider.list_jobs()
+    found = []
+    for job in jobs:
+        found.extend(scan_job(provider, job["name"])[1])
+    return jobs, found
+
+
+def _summary(provider: DataProvider, jobs: list, found: list) -> dict:
+    return {
+        "jobs_scanned":  len(jobs),
+        "anomaly_count": len(found),
+        "anomalies":     found,
+        "source":        provider.name,
+    }
+
+
 @router.get("/summary")
-def get_all_anomalies(
+def get_all_anomalies(provider: DataProvider = Depends(get_data_provider)):
+    """Current anomalies across every job. Read-only."""
+    return _summary(provider, *_scan_all(provider))
+
+
+@router.post("/scan")
+def scan_and_record(
     provider: DataProvider = Depends(get_data_provider),
     db: Session = Depends(get_db),
 ):
-    jobs = provider.list_jobs()
-    all_anomalies = []
-    for job in jobs:
-        all_anomalies.extend(scan_job(provider, job["name"])[1])
-    provider.record_anomalies(db, all_anomalies)
-    return {
-        "jobs_scanned":  len(jobs),
-        "anomaly_count": len(all_anomalies),
-        "anomalies":     all_anomalies,
-        "source":        provider.name,
-    }
+    """Re-scan every job and record what it finds in the anomaly history."""
+    jobs, found = _scan_all(provider)
+    provider.record_anomalies(db, found)
+    return _summary(provider, jobs, found)

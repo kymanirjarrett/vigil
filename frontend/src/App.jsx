@@ -27,6 +27,8 @@ const _storedUser = (() => {
 })();
 
 if (_stored) axios.defaults.headers.common["Authorization"] = `Bearer ${_stored}`;
+// Long enough for a Render cold start (about a minute), short enough not to spin forever.
+axios.defaults.timeout = 70000;
 
 function Page({ title, subtitle, children }) {
   usePageTitle(title);
@@ -61,7 +63,23 @@ const auth = {
   onRefreshed: () => {},
   onLogout: () => window.location.assign("/login"),
 };
+const SIGN_IN_PATHS = ["/auth/refresh", "/auth/login", "/auth/signup", "/auth/guest", "/auth/totp/verify-login"];
 let isRefreshing = false;
+
+// Refresh tokens are single-use: if two tabs refresh with the same one, the server
+// sees reuse and revokes the whole session family. A Web Lock lets one tab refresh
+// at a time; a tab that waited finds the token already rotated and reuses it.
+async function refreshAcrossTabs(storedRefresh) {
+  const refresh = async () => {
+    const current = localStorage.getItem("vigil_refresh_token");
+    if (current && current !== storedRefresh) {
+      return { access_token: localStorage.getItem("vigil_token"), refresh_token: current };
+    }
+    const res = await axios.post(`${API}/api/v1/auth/refresh`, { refresh_token: storedRefresh });
+    return res.data;
+  };
+  return navigator.locks ? navigator.locks.request("vigil-refresh", refresh) : refresh();
+}
 let failedQueue  = [];
 
 const processQueue = (err, newToken = null) => {
@@ -83,7 +101,9 @@ axios.interceptors.response.use(
 
     // Only refresh on 401s that haven't been retried and aren't from the
     // refresh endpoint itself (avoids an infinite loop).
-    if (err.response?.status !== 401 || !original || original._retry || original.url?.includes("/auth/refresh")) {
+    // Sign-in endpoints answer 401 for a wrong password or code: that is a form
+    // error, not an expired session, so those requests never trigger a refresh.
+    if (err.response?.status !== 401 || !original || original._retry || SIGN_IN_PATHS.some(p => original.url?.includes(p))) {
       return Promise.reject(err);
     }
 
@@ -105,8 +125,7 @@ axios.interceptors.response.use(
     original._retry = true;
     isRefreshing    = true;
     try {
-      const res = await axios.post(`${API}/api/v1/auth/refresh`, { refresh_token: storedRefresh });
-      const { access_token, refresh_token: newRefresh } = res.data;
+      const { access_token, refresh_token: newRefresh } = await refreshAcrossTabs(storedRefresh);
       localStorage.setItem("vigil_token", access_token);
       localStorage.setItem("vigil_refresh_token", newRefresh);
       axios.defaults.headers.common["Authorization"] = `Bearer ${access_token}`;

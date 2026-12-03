@@ -1,7 +1,7 @@
 import uuid as uuid_lib
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -40,15 +40,15 @@ def unlock_user(
         return {"message": "Account is not locked", "user_id": user_id}
 
     target.locked_until = None
-    db.commit()
-
     log_action(
         db, "user.unlocked", request,
         user=current_user,
         resource_type="user",
         resource_id=user_id,
         metadata={"unlocked_by": str(current_user.id)},
+        commit=False,
     )
+    db.commit()
 
     return {"message": "Account unlocked", "user_id": user_id}
 
@@ -74,15 +74,15 @@ def revoke_user_sessions(
         RefreshToken.user_id    == uid,
         ~RefreshToken.is_revoked,
     ).update({"is_revoked": True, "revoked_at": now})
-    db.commit()
-
     log_action(
         db, "user.sessions_revoked", request,
         user=current_user,
         resource_type="user",
         resource_id=user_id,
         metadata={"revoked_by": str(current_user.id)},
+        commit=False,
     )
+    db.commit()
     return {"message": "All sessions revoked", "user_id": user_id}
 
 
@@ -114,20 +114,22 @@ def update_user(
             raise HTTPException(status_code=400, detail=f"Role must be one of {VALID_ROLES}")
         old_role       = target.role
         target.role    = body.role
-        db.commit()
         log_action(
             db, "user.role_changed", request,
             user=current_user,
             resource_type="user",
             resource_id=user_id,
             metadata={"from": old_role, "to": body.role},
+            commit=False,
         )
+        db.commit()  # the change and its audit row land together
 
     if body.is_active is not None:
         target.is_active = body.is_active
-        db.commit()
         action = "user.reactivated" if body.is_active else "user.deactivated"
-        log_action(db, action, request, user=current_user, resource_type="user", resource_id=user_id)
+        log_action(db, action, request, user=current_user, resource_type="user", resource_id=user_id,
+                   commit=False)
+        db.commit()
 
     return {
         "id":        str(target.id),
@@ -139,11 +141,18 @@ def update_user(
 
 @router.get("/users")
 def list_users(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(200, ge=1, le=200),
     _: User = Depends(require_permission("users:manage")),
     db: Session = Depends(get_db),
 ):
-    users = db.query(User).order_by(User.created_at).all()
+    q = db.query(User).order_by(User.created_at)
+    total = q.count()
+    users = q.offset((page - 1) * page_size).limit(page_size).all()
     return {
+        "total":     total,
+        "page":      page,
+        "page_size": page_size,
         "users": [
             {
                 "id":           str(u.id),
@@ -167,12 +176,14 @@ def list_permissions(
     roles    = db.query(Role).order_by(Role.name).all()
     all_perm = db.query(Permission).order_by(Permission.name).all()
 
+    # One query for every grant, grouped by role, instead of one query per role.
+    granted: dict = {}
+    for rp in db.query(RolePermission).all():
+        granted.setdefault(rp.role_id, set()).add(rp.permission_id)
+
     roles_out = []
     for role in roles:
-        granted_ids = {
-            rp.permission_id
-            for rp in db.query(RolePermission).filter(RolePermission.role_id == role.id).all()
-        }
+        granted_ids = granted.get(role.id, set())
         roles_out.append({
             "name":        role.name,
             "description": role.description,
@@ -212,16 +223,16 @@ def grant_permission(
         raise HTTPException(status_code=409, detail="Permission already granted")
 
     db.add(RolePermission(role_id=role.id, permission_id=perm.id))
-    db.commit()
-    invalidate_cache()
-
     log_action(
         db, "permission.granted", request,
         user=current_user,
         resource_type="role",
         resource_id=role_name,
         metadata={"permission": permission_name},
+        commit=False,
     )
+    db.commit()
+    invalidate_cache()
     return {"message": "Permission granted"}
 
 
@@ -245,12 +256,9 @@ def revoke_permission(
         RolePermission.role_id       == role.id,
         RolePermission.permission_id == perm.id,
     ).delete()
-    db.commit()
-
     if not deleted:
+        db.rollback()
         raise HTTPException(status_code=404, detail="Permission not assigned to this role")
-
-    invalidate_cache()
 
     log_action(
         db, "permission.revoked", request,
@@ -258,5 +266,8 @@ def revoke_permission(
         resource_type="role",
         resource_id=role_name,
         metadata={"permission": permission_name},
+        commit=False,
     )
+    db.commit()
+    invalidate_cache()
     return {"message": "Permission revoked"}

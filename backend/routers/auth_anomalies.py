@@ -1,3 +1,4 @@
+import os
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Query
@@ -8,6 +9,8 @@ from database import get_db
 from models import AuthEvent
 from permissions import SecurityViewer, require_security_view
 from security_seed import get_seed_auth_anomalies
+
+MAX_SCAN_ROWS = int(os.getenv("AUTH_SCAN_MAX_ROWS", "20000"))
 
 router = APIRouter()
 
@@ -28,7 +31,9 @@ def get_auth_anomalies(
         }
 
     since = datetime.now(UTC) - timedelta(hours=lookback_hours)
-    rows = db.query(AuthEvent).filter(AuthEvent.created_at >= since).all()
+    # Cap the scan so an attack's volume can't make the check itself slow; newest first.
+    rows = (db.query(AuthEvent).filter(AuthEvent.created_at >= since)
+              .order_by(AuthEvent.created_at.desc()).limit(MAX_SCAN_ROWS).all())
 
     anomalies = detect_auth_anomalies(event_dicts(rows))
     return {

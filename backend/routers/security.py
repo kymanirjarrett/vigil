@@ -9,6 +9,7 @@ from auth_detection import detect_auth_anomalies, event_dicts
 from database import get_db
 from models import AuditLogEntry, AuthEvent, User
 from permissions import SecurityViewer, require_security_view
+from routers.auth_anomalies import MAX_SCAN_ROWS  # noqa: E402
 from security_seed import get_seed_security_posture
 
 router = APIRouter()
@@ -27,7 +28,8 @@ def get_security_posture(
     since_7d  = now - timedelta(days=7)
 
     # ── Login activity by hour (last 24h) ──────────────────────────────────
-    events_24h = db.query(AuthEvent).filter(AuthEvent.created_at >= since_24h).all()
+    events_24h = (db.query(AuthEvent).filter(AuthEvent.created_at >= since_24h)
+                    .order_by(AuthEvent.created_at.desc()).limit(MAX_SCAN_ROWS).all())
 
     hourly: dict = defaultdict(lambda: {"failures": 0, "successes": 0})
     for e in events_24h:

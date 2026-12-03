@@ -36,3 +36,22 @@ def test_deleting_a_user_keeps_their_audit_rows(entry_id):
                            {"id": row_id}).one()
     assert row.user_id is None
     assert row.action == "test"
+
+
+def test_admin_change_is_not_committed_without_its_audit_row(client, make_user, db, monkeypatch):
+    """The role change and its audit record share one transaction."""
+    import contextlib
+
+    from conftest import auth_header
+
+    import routers.admin as admin_router
+    admin, target = make_user("admin"), make_user("analyst")
+
+    def failing_log(db, *args, **kwargs):
+        raise RuntimeError("audit write failed")
+
+    monkeypatch.setattr(admin_router, "log_action", failing_log)
+    with contextlib.suppress(RuntimeError):
+        client.patch(f"/api/v1/admin/users/{target.id}", json={"role": "admin"}, headers=auth_header(admin))
+    db.expire_all()
+    assert db.get(type(target), target.id).role == "analyst"

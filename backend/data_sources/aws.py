@@ -4,16 +4,20 @@ This is the only module that imports boto3, and it is only imported when
 DATA_SOURCE=aws, so the app boots without AWS credentials or network access.
 Clients are created on first use, never at import time.
 """
+import logging
 import os
 from functools import cached_property
 
 import boto3
+from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from data_sources.base import DataProvider, DataSourceError, JobNotFoundError
 from models import AnomalyEvent
+
+log = logging.getLogger(__name__)
 
 
 def _map_run(run: dict) -> dict:
@@ -58,7 +62,11 @@ class AwsDataProvider(DataProvider):
     def _client(self, service: str):
         # boto3 reads AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY from the
         # environment through its default credential chain.
-        return boto3.client(service, region_name=self.region)
+        # Bounded network time: boto3's defaults (60 s connect and read, with
+        # retries) could hold a request for minutes.
+        return boto3.client(service, region_name=self.region, config=Config(
+            connect_timeout=5, read_timeout=10, retries={"max_attempts": 2, "mode": "standard"},
+        ))
 
     @cached_property
     def glue(self):
@@ -134,7 +142,9 @@ class AwsDataProvider(DataProvider):
             call()
             return {"status": "ok", **ok_fields}
         except Exception as exc:  # health checks report, never raise
-            return {"status": "error", "detail": _error_detail(exc)}
+            # The endpoint is public: log the AWS error, return only the status.
+            log.warning("health check failed: %s", _error_detail(exc))
+            return {"status": "error"}
 
     def _check_athena_bucket(self) -> dict:
         if not self.athena_bucket:
