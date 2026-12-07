@@ -32,7 +32,7 @@ flowchart LR
     end
 
     subgraph Render["Render (Docker)"]
-      API["API<br/>FastAPI · SQLAlchemy 2 · Alembic<br/>SlowAPI rate limits · python-jose JWT<br/>passlib bcrypt · PyOTP"]
+      API["API<br/>FastAPI · SQLAlchemy 2 · Alembic<br/>SlowAPI rate limits · PyJWT<br/>bcrypt · PyOTP"]
       SEED["Seed data provider<br/>(default: DATA_SOURCE=seed)"]
       SIM["Simulated alert sender"]
     end
