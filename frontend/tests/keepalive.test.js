@@ -31,10 +31,12 @@ test("returns 401 when CRON_SECRET is unset, even for 'Bearer undefined'", async
 });
 
 test("runs SELECT 1, closes the connection and returns 200", async () => {
+  const log = vi.spyOn(console, "log").mockImplementation(() => {});
   const res = await call("Bearer s3cret");
   expect(res.status).toBe(200);
   expect(await res.json()).toEqual({ ok: true });
   expect(db.query).toHaveBeenCalledWith("SELECT 1");
+  expect(log).toHaveBeenCalledWith("keepalive ok");
   expect(db.end).toHaveBeenCalledOnce();
 });
 

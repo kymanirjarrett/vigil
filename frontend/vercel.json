@@ -6,12 +6,13 @@
       "main": true
     }
   },
-  "crons": [
-    {
+  "schedules": {
+    "keepalive": {
+      "schedule": "0 12 * * *",
       "path": "/api/keepalive",
-      "schedule": "0 12 * * *"
+      "requestMethod": "GET"
     }
-  ],
+  },
   "rewrites": [
     {
       "source": "/((?!api/).*)",
