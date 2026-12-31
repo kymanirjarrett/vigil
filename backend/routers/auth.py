@@ -24,7 +24,7 @@ from passwords import MAX_PASSWORD_BYTES, hash_password, verify_password
 log = logging.getLogger(__name__)
 
 router = APIRouter()
-# Per real client, not per Render proxy. Policy: docs/adr/0001-rate-limiting.md.
+# Per real client, not per Render proxy.
 limiter = Limiter(key_func=client_ip)
 DEFAULT_LIMIT = parse(os.getenv("API_RATE_LIMIT", "120/minute"))
 
