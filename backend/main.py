@@ -61,7 +61,7 @@ app = FastAPI(
     dependencies=[Depends(default_rate_limit)],  # app-wide default limit
 )
 # One limiter for the whole app: a default for every route, tighter per-route
-# limits on auth and expensive endpoints. Policy: docs/adr/0001-rate-limiting.md.
+# limits on auth and expensive endpoints.
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
