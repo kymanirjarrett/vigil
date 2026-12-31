@@ -1,9 +1,14 @@
 """Refresh-token rotation and reuse detection, and account lockout."""
+import threading
 from datetime import UTC, datetime, timedelta
+from unittest import mock
 
 from conftest import PASSWORD
+from fastapi.testclient import TestClient
 
+from main import app
 from models import RefreshToken
+from routers.auth import prune_expired_sessions
 
 LOGIN   = "/api/v1/auth/login"
 REFRESH = "/api/v1/auth/refresh"
@@ -118,3 +123,33 @@ def test_login_rate_limit_returns_429(client, make_user):
     codes = [login(client, "nobody@example.com", "x" * 8).status_code for _ in range(6)]
     assert codes[:5] == [401] * 5
     assert codes[5] == 429
+
+
+def test_prune_deletes_only_long_expired_sessions(make_user, db):
+    user = make_user()
+    now = datetime.now(UTC)
+    for days_ago, name in [(3, "old"), (-1, "live")]:
+        db.add(RefreshToken(user_id=user.id, token_hash=name, family_id=user.id,
+                            expires_at=now - timedelta(days=days_ago)))
+    db.commit()
+    prune_expired_sessions()
+    db.expire_all()
+    assert [t.token_hash for t in db.query(RefreshToken).all()] == ["live"]
+
+
+def test_prune_survives_an_unreachable_database():
+    with mock.patch("routers.auth.SessionLocal", side_effect=Exception("unreachable")):
+        prune_expired_sessions()
+
+
+def test_startup_prunes_without_waiting_for_it():
+    started, release = threading.Event(), threading.Event()
+
+    def slow_prune():
+        started.set()
+        release.wait(10)
+
+    with mock.patch("main.prune_expired_sessions", slow_prune), TestClient(app) as client:
+        assert started.wait(5)
+        assert client.get("/health").status_code == 200  # serving while the prune still runs
+        release.set()

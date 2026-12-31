@@ -1,5 +1,7 @@
 import logging
 import os
+import threading
+from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -30,6 +32,7 @@ from routers.auth import (
     default_rate_limit,
     get_current_user,
     limiter,
+    prune_expired_sessions,
 )
 
 # Schema is owned by Alembic and applied by start.sh before the server boots.
@@ -40,10 +43,21 @@ configure_logging()
 log = logging.getLogger("vigil")
 check_secret_strength()
 
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # In a thread, so a slow or unreachable database can't delay startup.
+    # shortcut: runs once per start, enough while Render's free instance sleeps when
+    # idle; move to a scheduled job if the API becomes always-on.
+    threading.Thread(target=prune_expired_sessions, daemon=True).start()
+    yield
+
+
 app = FastAPI(
     title="Vigil API",
     description="ETL Monitoring & Observability Platform",
     version="1.0.0",
+    lifespan=lifespan,
     dependencies=[Depends(default_rate_limit)],  # app-wide default limit
 )
 # One limiter for the whole app: a default for every route, tighter per-route

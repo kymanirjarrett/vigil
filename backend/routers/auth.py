@@ -16,10 +16,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from audit import client_ip, log_action
-from database import get_db
+from database import SessionLocal, get_db
 from guest import GUEST_EMAIL, GuestAccountError, get_or_create_guest, is_guest
 from models import AuthEvent, RefreshToken, User
 from passwords import MAX_PASSWORD_BYTES, hash_password, verify_password
+
+log = logging.getLogger(__name__)
 
 router = APIRouter()
 # Per real client, not per Render proxy. Policy: docs/adr/0001-rate-limiting.md.
@@ -162,6 +164,18 @@ def _issue_refresh_token(
     db.commit()
     db.refresh(record)
     return raw, record
+
+
+def prune_expired_sessions() -> None:
+    """Delete refresh tokens expired over a day ago, so the table doesn't grow
+    forever on the free tier. Never raises: it runs in the background at startup."""
+    try:
+        with SessionLocal() as db:
+            cutoff = datetime.now(UTC) - timedelta(days=1)
+            db.query(RefreshToken).filter(RefreshToken.expires_at < cutoff).delete()
+            db.commit()
+    except Exception:
+        log.exception("could not prune expired sessions")
 
 
 def issue_session(db: Session, user: User, request: Request) -> dict:
