@@ -1,7 +1,7 @@
 import pg from "pg";
 import { SUPABASE_CA } from "./_supabaseCa.js";
 
-// Called daily by the Vercel cron in vercel.json. A real query is what stops
+// Called daily by the Vercel schedule in vercel.json. A real query is what stops
 // Supabase pausing the free project after a week of inactivity.
 export async function GET(request) {
   const secret = process.env.CRON_SECRET;
@@ -21,6 +21,7 @@ export async function GET(request) {
     client.on("error", () => {});
     await client.connect();
     await client.query("SELECT 1");
+    console.log("keepalive ok");
     return Response.json({ ok: true });
   } catch (error) {
     // Never log the whole error: an invalid-URL error carries the connection string.

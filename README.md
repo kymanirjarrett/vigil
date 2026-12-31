@@ -47,7 +47,7 @@ flowchart LR
     API --> SIM
     API -. "DATA_SOURCE=aws (off)" .-> AWS["AWS Glue · Athena · S3<br/>via boto3"]
     API -. "DATA_SOURCE=aws (off)" .-> SG[SendGrid]
-    CRON["Vercel cron (daily)<br/>/api/keepalive"] -- "SELECT 1 as keepalive role" --> DB
+    CRON["Vercel schedule (daily)<br/>/api/keepalive"] -- "SELECT 1 as keepalive role" --> DB
 ```
 
 Dashed paths are built and tested but switched off in the deployed app. Permissions are checked in one dependency (`require_permission`) and audited writes go through one function (`log_action`), so authorization and auditing are not repeated per route.
@@ -60,7 +60,7 @@ Vigil was built against a real AWS pipeline: a CloudFormation stack (Glue job, c
 
 So the deploy workflow and the AWS keys were removed, and the app now defaults to a seed data provider: deterministic sample runs, laid out from the current time, that tell three stories (a job failing twice in a row, a one-off duration spike, and isolated failures that are deliberately not flagged). The demo keeps working without an AWS bill or credentials. The AWS provider and SendGrid sender are still in the code behind `DATA_SOURCE=aws`, and [`infra/`](infra/README.md) keeps the stack as reference.
 
-**Database keep-alive:** Supabase pauses free projects after a week of inactivity, so a daily Vercel cron calls [`/api/keepalive`](frontend/api/keepalive.js), which runs `SELECT 1` as `keepalive`, a Postgres role that can connect but read nothing. It skips the API on purpose: Render's free instances don't wake for external schedulers, and GitHub disables schedules after 60 days without repository activity.
+**Database keep-alive:** Supabase pauses free projects after a week of inactivity, so a daily Vercel schedule calls [`/api/keepalive`](frontend/api/keepalive.js), which runs `SELECT 1` as `keepalive`, a Postgres role that can connect but read nothing. It skips the API on purpose: Render's free instances don't wake for external schedulers, and GitHub disables schedules after 60 days without repository activity.
 
 ## Run it locally
 
