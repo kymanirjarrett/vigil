@@ -10,6 +10,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: './src/test/setup.js',
+    testTimeout: 15_000, // above asyncUtilTimeout in setup.js, so a failed wait reports what it was waiting for
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{js,jsx}', 'api/**/*.js'],
