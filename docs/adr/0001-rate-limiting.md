@@ -19,7 +19,7 @@ SlowAPI keys every limit on the client IP from `audit.client_ip()` (Cloudflare's
 | `POST /auth/guest` | 10/minute | Each demo sign-in writes rows |
 | `POST /auth/refresh` | 30/minute | Rotation writes a row per call |
 | `POST /alerts/trigger` | 10/minute | Runs a scan and writes an alert |
-| `GET /health/deep` | 6/minute | Public and touches the database; the keep-alive cron calls it every 3 days |
+| `GET /health/deep` | 6/minute | Public and touches the database |
 | `GET /health` | exempt | Uptime monitors; touches nothing but the process |
 
 ## Consequences

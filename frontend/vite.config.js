@@ -12,7 +12,7 @@ export default defineConfig({
     setupFiles: './src/test/setup.js',
     coverage: {
       provider: 'v8',
-      include: ['src/**/*.{js,jsx}'],
+      include: ['src/**/*.{js,jsx}', 'api/**/*.js'],
       exclude: ['src/test/**', 'src/**/*.test.{js,jsx}', 'src/main.jsx'],
       reporter: ['text', 'json-summary'],
     },

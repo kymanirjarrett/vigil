@@ -18,7 +18,7 @@ router = APIRouter()
 
 
 def _check_database() -> dict:
-    # A real query: this is what resets Supabase's inactivity timer.
+    # A real query, so a paused or unreachable database shows up here.
     t0 = time.monotonic()
     try:
         db = SessionLocal()
@@ -34,8 +34,8 @@ def _check_database() -> dict:
 
 
 def _prune_expired_sessions() -> None:
-    """Delete refresh tokens expired over a day ago. Runs with the keep-alive
-    check (every 3 days), so the table doesn't grow forever on the free tier."""
+    """Delete refresh tokens expired over a day ago. Runs with each
+    deep check, so the table doesn't grow forever on the free tier."""
     try:
         db = SessionLocal()
         try:
@@ -55,7 +55,7 @@ def health_check():
 
 
 @router.get("/health/deep")
-@limiter.limit("6/minute")  # public and touches the database; the keep-alive cron needs one call per 3 days
+@limiter.limit("6/minute")  # public and touches the database
 def deep_health_check(request: Request, provider: DataProvider = Depends(get_data_provider)):
     checks = {"database": _check_database(), **provider.health_checks()}
     if checks["database"]["status"] == "ok":
