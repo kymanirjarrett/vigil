@@ -54,6 +54,14 @@ Dashed paths are built and tested but switched off in the deployed app. Permissi
 
 **Tooling:** GitHub Actions CI (Ruff, pytest against a real Postgres, ESLint, Vitest, a production build and `npm audit`), plus Husky hooks with secretlint.
 
+## Design decisions
+
+- **Rate limits on every route.** The API is public and runs on one free instance, so everything except `/health` is capped at 120 requests a minute per client, with tighter limits on sign-in, sign-up and other expensive routes.
+- **Limits live in memory, not Redis.** Counters reset on each deploy or spin-down, which is fine for a single instance. Redis is the upgrade if Vigil ever runs more than one.
+- **The audit log is protected by the database.** A trigger rejects edits and deletes, so the log holds even if application code has a bug.
+- **Row-level security closes the side door.** Supabase can expose tables through its own public API. The policies leave the public key with no access, so visitors only reach data through Vigil's permission checks.
+- **Short-lived access tokens.** Refresh tokens rotate on every use, and reusing an old one revokes the whole token family.
+
 ## Why it runs on sample data
 
 Vigil was built against a real AWS pipeline: a CloudFormation stack (Glue job, crawler, Athena, S3) and a GitHub Actions workflow that deployed it. Keeping that live meant paying for AWS once the free tier ended, and keeping long-lived AWS keys in the repository's secrets for a demo that mostly sits idle.
